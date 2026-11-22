@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e3a2f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Scrabble Score" />
+  <meta name="description" content="Tactile Scrabble Score Keeper with manual point entry, Bingo highlights, remaining tile bag tracker, word verification, and end-game calculator." />
+  <title>Scrabble Score Keeper</title>
+
+  <!-- Inline SVG App Icon for iOS & Browsers -->
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
+  <link id="favicon-link" rel="icon" type="image/svg+xml" href="" />
+  <link id="manifest-link" rel="manifest" href="" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            felt: {
+              light: '#f4f1ea',
+              dark: '#14261f',
+              cardLight: '#ffffff',
+              cardDark: '#1b3329',
+              board: '#1e3a2f'
+            },
+            tile: {
+              bg: '#f5e6c8',
+              border: '#d6be96',
+              shadow: '#b89b6e',
+              text: '#2c1e12',
+              dl: '#7dd3fc',
+              tl: '#0284c7',
+              dw: '#fda4af',
+              tw: '#e11d48'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Tactile Scrabble Tile Styling */
+    .scrabble-tile {
+      background: linear-gradient(145deg, #f9edd4 0%, #edd7b0 100%);
+      border: 1px solid #d1b588;
+      box-shadow: 0 3px 0 #b59665, 0 4px 6px rgba(0, 0, 0, 0.18);
+      color: #291b0e;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .scrabble-tile:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #b59665, 0 2px 3px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Custom Scrollbars for Score Columns */
+    .score-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .score-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .score-scroll::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.4);
+      border-radius: 9999px;
+    }
+
+    /* Subtle Linen Texture Overlay */
+    .linen-bg {
+      background-image: radial-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 0);
+      background-size: 16px 16px;
+    }
+    .dark .linen-bg {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
+      background-size: 16px 16px;
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+    }
+
+    /* Safe area bottom padding for iOS PWA */
+    .pb-safe {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="bg-felt-light dark:bg-felt-dark text-stone-900 dark:text-stone-100 linen-bg min-h-screen flex flex-col font-sans antialiased selection:bg-amber-300 selection:text-stone-900">
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast / Status Notification Banner -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-[#1e3a2f] text-stone-100 shadow-md border-b border-emerald-900/60">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+      <!-- Brand / Title with Tactile Mini Tile -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg scrabble-tile flex flex-col items-center justify-center relative shrink-0">
+          <span class="font-extrabold text-lg leading-none tracking-tight">S</span>
+          <span class="text-[8px] font-bold leading-none absolute bottom-1 right-1">1</span>
+        </div>
+        <div class="truncate">
+          <h1 class="font-bold text-base sm:text-lg tracking-tight leading-tight truncate">Scrabble Keeper</h1>
+          <p class="text-[11px] text-emerald-200/80 hidden sm:block">Tap player column to switch turn</p>
+        </div>
+      </div>
+
+      <!-- Action Toolbar -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Install PWA Button (shown when browser triggers beforeinstallprompt) -->
+        <button id="install-pwa-btn" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 font-semibold text-xs shadow transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          <span>Install</span>
+        </button>
+
+        <!-- Prominent End Game / Tally Remaining Tiles Trigger -->
+        <button onclick="openEndGameModal()" title="End Game & Tally Remaining Tiles" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-stone-950 text-xs font-extrabold shadow-sm transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="hidden md:inline">End Game / Tally Tiles</span>
+          <span class="md:hidden">End Game</span>
+        </button>
+
+        <!-- Tile Bag Drawer Trigger -->
+        <button onclick="openTileBagModal()" title="Remaining Tile Bag" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 text-xs font-semibold border border-emerald-700/70 transition">
+          <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+          <span>Tiles: <span id="remaining-tiles-badge" class="font-mono text-amber-300">100</span></span>
+        </button>
+
+        <!-- Undo Last Turn -->
+        <button id="undo-btn" onclick="undoLastTurn()" title="Undo Last Turn" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-emerald-50 border border-emerald-700/70 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l4-4m-4 4l4 4"/></svg>
+        </button>
+
+        <!-- Players / Game Menu -->
+        <button onclick="openGameMenuModal()" title="Game Options & History" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 border border-emerald-700/70 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" title="Toggle Light/Dark Theme" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 border border-emerald-700/70 transition">
+          <svg id="theme-icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg id="theme-icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Scoreboard Columns (Sketch Layout) + Bottom Word Entry Dock -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-2 sm:px-5 pt-3 pb-4 flex flex-col gap-3">
+
+    <!-- Scoreboard Grid (Side-by-side Player Columns matching user's sketch) -->
+    <section aria-label="Players Scoreboard" class="flex-1 flex flex-col min-h-[260px]">
+      <div class="flex items-center justify-between px-1 mb-1.5">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Players</span>
+          <span id="turn-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200 border border-amber-300/70 dark:border-amber-700/60">
+            Mom's Turn
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openAddPlayerModal()" class="text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:underline flex items-center gap-1">
+            <span>+ Player</span>
+          </button>
+          <span class="text-stone-300 dark:text-stone-600">|</span>
+          <button onclick="openEndGameModal()" class="text-xs font-bold text-amber-800 dark:text-amber-300 hover:underline flex items-center gap-1">
+            <span>🏁 Tally Remaining Tiles</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Player Columns Container -->
+      <div id="scoreboard-grid" class="grid grid-cols-2 gap-2 sm:gap-4 flex-1">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- Bottom Manual Word & Point Entry Dock -->
+    <section aria-label="Add Word Score" class="sticky bottom-0 z-20 bg-white/95 dark:bg-felt-cardDark/95 backdrop-blur-md rounded-2xl shadow-xl border border-stone-200/90 dark:border-emerald-800/80 p-3 sm:p-4 pb-safe">
+      
+      <!-- Top Row: Active Player Switcher Pills + Pass Shortcut -->
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div id="player-selector-bar" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <!-- Populated by JS -->
+        </div>
+        <button type="button" onclick="logPassTurn()" class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-stone-200/80 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition shrink-0">
+          Pass (0)
+        </button>
+      </div>
+
+      <!-- Main Side-by-Side Entry Row: Word Input + Manual Points Input + +50 Bingo + Add -->
+      <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-stretch">
+        <!-- Word Text Input with Clear & Dictionary Check -->
+        <div class="relative flex items-center">
+          <input
+            id="word-input"
+            type="text"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="Word played (e.g. QUARTZ)..."
+            class="w-full pl-3.5 pr-20 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-900/80 border border-stone-300 dark:border-emerald-800 font-bold tracking-wider uppercase text-sm sm:text-base text-stone-900 dark:text-stone-100 placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+          <button id="clear-word-btn" onclick="resetEntryForm()" class="hidden absolute right-14 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200" title="Clear">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+          <button id="verify-word-btn" onclick="verifyWordDictionary()" title="Check word in dictionary" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-stone-200/90 dark:bg-stone-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-[11px] font-semibold text-stone-700 dark:text-stone-300 transition">
+            Check
+          </button>
+        </div>
+
+        <!-- Manual Points Input + +50 Bingo Toggle + Add Button -->
+        <div class="flex items-center gap-1.5">
+          <!-- Manual Points Numeric Input -->
+          <div class="flex-1 sm:w-28 flex items-center bg-stone-100 dark:bg-stone-900/80 border border-stone-300 dark:border-emerald-800 rounded-xl px-2.5 py-2 focus-within:ring-2 focus-within:ring-emerald-600">
+            <span class="text-[11px] font-bold uppercase tracking-wide text-stone-400 dark:text-stone-500 mr-1">Pts</span>
+            <input
+              id="points-input"
+              type="number"
+              inputmode="numeric"
+              placeholder="0"
+              aria-label="Word Point Value"
+              class="w-full bg-transparent font-mono font-extrabold text-base sm:text-lg text-right text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none"
+            />
+          </div>
+
+          <!-- +50 Bingo Bonus Toggle -->
+          <button
+            type="button"
+            id="btn-bingo"
+            onclick="toggleBingo()"
+            class="px-3 py-2.5 rounded-xl text-xs font-extrabold border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 transition whitespace-nowrap flex items-center gap-1"
+            title="Add +50 Bingo Bonus for using all 7 tiles"
+          >
+            <span>+50 Bingo</span>
+          </button>
+
+          <!-- Submit Turn Button -->
+          <button
+            id="add-score-btn"
+            onclick="submitTurnScore()"
+            class="px-4 py-2.5 rounded-xl bg-[#1e3a2f] hover:bg-emerald-800 active:scale-[0.98] text-white font-bold text-sm shadow-md flex items-center gap-1.5 transition shrink-0"
+          >
+            <span id="add-btn-label">Add</span>
+            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Subtle 7+ Letter Bingo Hint (Non-intrusive visual prompt) -->
+      <div id="bingo-hint-bar" class="hidden mt-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300/80 dark:border-amber-700/70 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
+        <span>✨ 7+ letters typed! Used all 7 rack tiles?</span>
+        <button type="button" onclick="toggleBingo()" class="font-extrabold underline text-amber-800 dark:text-amber-300">
+          Apply +50 Bingo
+        </button>
+      </div>
+
+      <!-- Dictionary Verification Result Banner (Hidden until checked) -->
+      <div id="dict-status-bar" class="hidden mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2"></div>
+    </section>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Edit Turn Entry Modal -->
+  <div id="edit-entry-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 dark:border-emerald-800">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-bold text-lg">Edit Turn Entry</h2>
+        <button onclick="closeModal('edit-entry-modal')" class="p-1 rounded-lg text-stone-400 hover:text-stone-600">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold uppercase text-stone-500 dark:text-stone-400 mb-1">Word</label>
+          <input id="edit-word-field" type="text" class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 font-bold uppercase" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase text-stone-500 dark:text-stone-400 mb-1">Base Points (Before Bingo)</label>
+          <input id="edit-points-field" type="number" inputmode="numeric" class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 font-mono font-bold" />
+        </div>
+        <label class="flex items-center justify-between p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800 cursor-pointer">
+          <span class="text-xs font-extrabold text-amber-900 dark:text-amber-200">★ Include +50 Bingo Bonus</span>
+          <input id="edit-bingo-field" type="checkbox" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500" />
+        </label>
+      </div>
+      <div class="mt-5 flex items-center justify-between gap-2">
+        <button onclick="deleteEditedEntry()" class="px-3 py-2 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-bold hover:bg-rose-200 transition">
+          Delete Entry
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeModal('edit-entry-modal')" class="px-3.5 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Cancel</button>
+          <button onclick="saveEditedEntry()" class="px-4 py-2 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Remaining Tile Bag Modal -->
+  <div id="tile-bag-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
+      <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-lg flex items-center gap-2">
+            <span>Remaining Tile Bag</span>
+            <span id="modal-tiles-count" class="text-xs font-mono px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200">100 left</span>
+          </h2>
+          <p class="text-xs text-stone-500 dark:text-stone-400">Auto-tracked from logged words (tap a tile to adjust manually)</p>
+        </div>
+        <button onclick="closeModal('tile-bag-modal')" class="p-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-500">✕</button>
+      </div>
+
+      <!-- Vowel / Consonant / High-Value Summary -->
+      <div class="px-4 py-2.5 bg-stone-50 dark:bg-stone-900/50 border-b border-stone-200 dark:border-emerald-800 grid grid-cols-3 gap-2 text-center text-xs">
+        <div class="p-1.5 rounded-xl bg-white dark:bg-felt-cardDark border border-stone-200 dark:border-emerald-800/60">
+          <div class="text-stone-400 text-[10px] uppercase font-bold">Vowels</div>
+          <div id="bag-vowels-count" class="font-mono font-bold text-sm text-emerald-700 dark:text-emerald-300">42</div>
+        </div>
+        <div class="p-1.5 rounded-xl bg-white dark:bg-felt-cardDark border border-stone-200 dark:border-emerald-800/60">
+          <div class="text-stone-400 text-[10px] uppercase font-bold">Consonants</div>
+          <div id="bag-consonants-count" class="font-mono font-bold text-sm text-stone-800 dark:text-stone-200">56</div>
+        </div>
+        <div class="p-1.5 rounded-xl bg-white dark:bg-felt-cardDark border border-stone-200 dark:border-emerald-800/60">
+          <div class="text-stone-400 text-[10px] uppercase font-bold">Blanks (?)</div>
+          <div id="bag-blanks-count" class="font-mono font-bold text-sm text-amber-600 dark:text-amber-400">2</div>
+        </div>
+      </div>
+
+      <div id="tile-bag-grid" class="p-4 overflow-y-auto grid grid-cols-5 sm:grid-cols-7 gap-2">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="p-3 border-t border-stone-200 dark:border-emerald-800 flex items-center justify-between text-xs">
+        <label class="flex items-center gap-2 cursor-pointer font-medium">
+          <input id="auto-deduct-toggle" type="checkbox" checked onchange="toggleAutoDeduct(this.checked)" class="rounded text-emerald-700 focus:ring-emerald-600" />
+          <span>Auto-deduct played words</span>
+        </label>
+        <button onclick="resetManualTileOverrides()" class="text-emerald-700 dark:text-emerald-300 font-semibold hover:underline">Reset Bag</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. End-Game Rack Deduction & Winner Modal -->
+  <div id="end-game-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
+      <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between bg-[#1e3a2f] text-white rounded-t-2xl">
+        <div>
+          <h2 class="font-extrabold text-base sm:text-lg flex items-center gap-2">
+            <span>🏁 End Game & Tally Remaining Tiles</span>
+          </h2>
+          <p class="text-xs text-emerald-200/85">Unplayed tile points subtract from stuck players & add to whoever went out</p>
+        </div>
+        <button onclick="closeModal('end-game-modal')" class="p-1.5 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100">✕</button>
+      </div>
+
+      <div id="end-game-body" class="p-4 overflow-y-auto space-y-4">
+        <!-- Step 1 & Step 2 rendered dynamically -->
+      </div>
+
+      <!-- Live Math Preview Banner -->
+      <div id="end-game-live-preview" class="px-4 py-3 bg-amber-50/95 dark:bg-stone-900/90 border-t border-amber-200 dark:border-emerald-800 text-xs space-y-1.5">
+        <!-- Populated live as user selects finisher & enters remaining racks -->
+      </div>
+
+      <!-- Post-Apply Winner Celebration Banner -->
+      <div id="end-game-results" class="hidden p-4 bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 dark:from-emerald-950 dark:via-emerald-900 dark:to-emerald-950 border-t border-amber-300 dark:border-emerald-700 space-y-2">
+        <!-- Winner & stats summary -->
+      </div>
+
+      <div class="p-3.5 border-t border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-stone-50 dark:bg-felt-cardDark rounded-b-2xl">
+        <button onclick="closeModal('end-game-modal')" class="px-4 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Close</button>
+        <button id="apply-endgame-btn" onclick="calculateAndApplyEndGame()" class="px-4 py-2.5 rounded-xl bg-[#1e3a2f] hover:bg-emerald-800 text-amber-300 text-xs sm:text-sm font-extrabold shadow-md transition">
+          Apply Adjustments & Finish Game
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Game Options, Players & History Modal -->
+  <div id="game-menu-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-md w-full max-h-[88vh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
+      <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between">
+        <h2 class="font-bold text-lg">Game & Players</h2>
+        <button onclick="closeModal('game-menu-modal')" class="p-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-500">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-5">
+        <!-- Manage Players -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Players (2–4)</h3>
+            <button onclick="addPlayer()" class="text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:underline">+ Add Player</button>
+          </div>
+          <div id="manage-players-list" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="startNewGameConfirm()" class="p-3 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 dark:hover:bg-amber-900/60 text-amber-950 dark:text-amber-200 font-bold text-xs text-center border border-amber-300/70 dark:border-amber-700/60 transition">
+            New Game (Same Players)
+          </button>
+          <button onclick="exportScoreSheet()" class="p-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:hover:bg-emerald-900/60 text-emerald-950 dark:text-emerald-200 font-bold text-xs text-center border border-emerald-300/70 dark:border-emerald-700/60 transition">
+            Copy / Export Summary
+          </button>
+        </div>
+
+        <!-- Completed Games History -->
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-2">Past Games History</h3>
+          <div id="past-games-list" class="space-y-2 text-xs">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Replaces native confirm()) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-stone-200 dark:border-emerald-800 text-center">
+      <h3 id="confirm-title" class="font-bold text-base mb-1">Start New Game?</h3>
+      <p id="confirm-desc" class="text-xs text-stone-500 dark:text-stone-400 mb-4">Current scores will be cleared while keeping your player names.</p>
+      <div class="flex items-center justify-center gap-2">
+        <button onclick="closeModal('confirm-modal')" class="flex-1 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Cancel</button>
+        <button id="confirm-action-btn" class="flex-1 py-2 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. SCRABBLE CONSTANTS & LETTER DISTRIBUTIONS
+       ========================================================================== */
+    const LETTER_POINTS = {
+      A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1, J: 8,
+      K: 5, L: 1, M: 3, N: 1, O: 1, P: 3, Q: 10, R: 1, S: 1, T: 1,
+      U: 1, V: 4, W: 4, X: 8, Y: 4, Z: 10, '?': 0
+    };
+
+    const STANDARD_TILE_COUNTS = {
+      A: 9, B: 2, C: 2, D: 4, E: 12, F: 2, G: 3, H: 2, I: 9, J: 1,
+      K: 1, L: 4, M: 2, N: 6, O: 8, P: 2, Q: 1, R: 6, S: 4, T: 6,
+      U: 4, V: 2, W: 2, X: 1, Y: 2, Z: 1, '?': 2
+    };
+
+    const VOWELS = new Set(['A', 'E', 'I', 'O', 'U']);
+
+    /* ==========================================================================
+       2. APPLICATION STATE & LOCALSTORAGE PERSISTENCE
+       ========================================================================== */
+    const STORAGE_KEY = 'scrabble_keeper_state_v1';
+
+    let state = {
+      players: [
+        { id: 'p1', name: 'Mom', entries: [] },
+        { id: 'p2', name: 'Me', entries: [] }
+      ],
+      activePlayerIndex: 0,
+      turnHistory: [], // stack of { playerId, entryId } for quick Undo
+      autoDeductTiles: true,
+      manualBagAdjustments: {}, // e.g., { E: -1 }
+      pastGames: [],
+      theme: 'light'
+    };
+
+    // Ephemeral state for the current word entry bar
+    let entryDraft = {
+      word: '',
+      basePoints: '',
+      bingo: false
+    };
+
+    // Ephemeral state for End-Game Wizard
+    let endGameState = {
+      wentOutPlayerId: 'p1', // playerId or 'NONE' if everyone stuck/blocked
+      racks: {} // { [playerId]: { letters: ['Q', 'Z'], manualPts: '' } }
+    };
+
+    // Ephemeral state for editing an existing entry
+    let editingTarget = { playerId: null, entryId: null };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+          if (!state.players || state.players.length < 2) {
+            state.players = [
+              { id: 'p1', name: 'Mom', entries: [] },
+              { id: 'p2', name: 'Me', entries: [] }
+            ];
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load saved Scrabble state:', e);
+      }
+      applyTheme(state.theme);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save Scrabble state:', e);
+      }
+    }
+
+    /* ==========================================================================
+       3. PWA MANIFEST & DYNAMIC SVG ICON REGISTRATION
+       ========================================================================== */
+    function initPWA() {
+      const svgIcon = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+          <rect width="512" height="512" rx="112" fill="#1e3a2f"/>
+          <rect x="64" y="64" width="384" height="384" rx="64" fill="#f5e6c8" stroke="#d1b588" stroke-width="14"/>
+          <text x="242" y="340" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="250" text-anchor="middle" fill="#291b0e">S</text>
+          <text x="382" y="402" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="72" text-anchor="middle" fill="#291b0e">1</text>
+        </svg>
+      `.trim();
+
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+      document.getElementById('apple-touch-icon').href = iconUrl;
+      document.getElementById('favicon-link').href = iconUrl;
+
+      const manifest = {
+        name: 'Scrabble Score Keeper',
+        short_name: 'Scrabble',
+        description: 'Tactile Scrabble Score Keeper with manual point entry, Bingo highlights, tile bag counter, and dictionary checker.',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#14261f',
+        theme_color: '#1e3a2f',
+        icons: [
+          {
+            src: iconUrl,
+            sizes: '512x512',
+            type: 'image/svg+xml',
+            purpose: 'any maskable'
+          }
+        ]
+      };
+
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      document.getElementById('manifest-link').href = manifestUrl;
+
+      // Listen for native PWA install prompt
+      let deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        const installBtn = document.getElementById('install-pwa-btn');
+        installBtn.classList.remove('hidden');
+        installBtn.classList.add('flex');
+        installBtn.onclick = async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          if (outcome === 'accepted') {
+            installBtn.classList.add('hidden');
+          }
+          deferredPrompt = null;
+        };
+      });
+    }
+
+    /* ==========================================================================
+       4. THEME & UI HELPERS
+       ========================================================================== */
+    function applyTheme(theme) {
+      const html = document.documentElement;
+      const sun = document.getElementById('theme-icon-sun');
+      const moon = document.getElementById('theme-icon-moon');
+      if (theme === 'dark') {
+        html.classList.add('dark');
+        sun.classList.remove('hidden');
+        moon.classList.add('hidden');
+      } else {
+        html.classList.remove('dark');
+        sun.classList.add('hidden');
+        moon.classList.remove('hidden');
+      }
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(state.theme);
+      saveState();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-stone-900 text-white border-stone-700',
+        success: 'bg-emerald-900 text-emerald-50 border-emerald-600',
+        warning: 'bg-amber-900 text-amber-50 border-amber-600'
+      };
+      toast.className = `px-3.5 py-2 rounded-xl text-xs font-semibold shadow-lg border backdrop-blur-md transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    /* ==========================================================================
+       5. SCOREBOARD RENDERING (MATCHING USER SKETCH + RICH POLISH)
+       ========================================================================== */
+    function getPlayerTotal(player) {
+      return player.entries.reduce((sum, item) => sum + (Number(item.points) || 0), 0);
+    }
+
+    function renderAll() {
+      renderScoreboard();
+      renderPlayerSelector();
+      updateRemainingTileBadge();
+      document.getElementById('undo-btn').disabled = state.turnHistory.length === 0;
+      saveState();
+    }
+
+    function renderScoreboard() {
+      const grid = document.getElementById('scoreboard-grid');
+      const count = state.players.length;
+      // Keep 2 columns side-by-side on phones, expand to 3 or 4 on larger screens or compact mobile
+      grid.className = count <= 2
+        ? 'grid grid-cols-2 gap-2.5 sm:gap-4 flex-1'
+        : count === 3
+          ? 'grid grid-cols-3 gap-1.5 sm:gap-3 flex-1'
+          : 'grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 flex-1';
+
+      // Determine leader
+      const totals = state.players.map(getPlayerTotal);
+      const maxScore = Math.max(...totals);
+      const hasLeader = maxScore > 0;
+
+      // Update top turn pill
+      const activePlayer = state.players[state.activePlayerIndex] || state.players[0];
+      document.getElementById('turn-pill').textContent = `${activePlayer.name}'s Turn`;
+
+      grid.innerHTML = state.players.map((player, idx) => {
+        const total = totals[idx];
+        const isTurn = idx === state.activePlayerIndex;
+        const isLeading = hasLeader && total === maxScore;
+
+        const rowsHtml = player.entries.length === 0
+          ? `<div class="h-full flex flex-col items-center justify-center text-center p-4 text-stone-400 dark:text-stone-500">
+               <span class="text-xs italic">No words yet</span>
+             </div>`
+          : player.entries.map((entry, rowIdx) => {
+              const isBingo = Boolean(entry.bingo);
+              const isEndAdjustment = Boolean(entry.isEndAdjustment);
+
+              let rowBgClass = 'border-b border-stone-200/80 dark:border-emerald-900/60 hover:bg-stone-50 dark:hover:bg-emerald-900/40';
+              if (isBingo) {
+                rowBgClass = 'bg-gradient-to-r from-amber-100/95 via-yellow-50/90 to-amber-100/80 dark:from-amber-900/45 dark:via-amber-800/30 dark:to-amber-900/40 border-l-4 border-l-amber-500 border-b border-amber-300/80 dark:border-amber-700/70 hover:brightness-95';
+              } else if (isEndAdjustment) {
+                rowBgClass = entry.points >= 0
+                  ? 'bg-emerald-50/80 dark:bg-emerald-950/50 border-l-4 border-l-emerald-500 border-b border-emerald-200 dark:border-emerald-800'
+                  : 'bg-rose-50/80 dark:bg-rose-950/40 border-l-4 border-l-rose-500 border-b border-rose-200 dark:border-rose-800';
+              }
+
+              return `
+                <div
+                  onclick="openEditEntryModal('${player.id}', '${entry.id}')"
+                  title="Tap to edit or delete"
+                  class="grid grid-cols-[1fr_auto] items-center px-2.5 sm:px-3.5 py-2 cursor-pointer transition group ${rowBgClass}"
+                >
+                  <div class="flex items-center gap-1.5 min-w-0 pr-2">
+                    <span class="text-[10px] font-mono text-stone-400 dark:text-stone-500 w-4 shrink-0">${rowIdx + 1}.</span>
+                    <span class="font-bold tracking-wide uppercase text-xs sm:text-sm truncate ${
+                      isBingo
+                        ? 'text-amber-950 dark:text-amber-100 font-extrabold'
+                        : entry.points === 0 && !isEndAdjustment
+                          ? 'text-stone-400 italic font-medium'
+                          : 'text-stone-800 dark:text-stone-100'
+                    }">
+                      ${escapeHtml(entry.word)}
+                    </span>
+                    ${isBingo ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-amber-400 text-stone-950 shadow-2xs shrink-0 tracking-tight">★ BINGO +50</span>' : ''}
+                  </div>
+                  <div class="font-mono text-xs sm:text-sm text-right ${
+                    isBingo
+                      ? 'font-extrabold text-amber-800 dark:text-amber-300'
+                      : entry.points < 0
+                        ? 'font-bold text-rose-600 dark:text-rose-400'
+                        : isEndAdjustment && entry.points > 0
+                          ? 'font-bold text-emerald-700 dark:text-emerald-300'
+                          : 'font-bold text-emerald-900 dark:text-emerald-200'
+                  }">
+                    ${entry.points > 0 && isEndAdjustment ? '+' + entry.points : entry.points}
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+        return `
+          <div class="flex flex-col rounded-2xl bg-white dark:bg-felt-cardDark shadow-md border-2 transition-all overflow-hidden ${isTurn ? 'border-amber-400 dark:border-amber-400 ring-2 ring-amber-400/25' : 'border-stone-200/90 dark:border-emerald-800/80'}">
+            
+            <!-- Player Header (Click to set active turn, tap name to edit) -->
+            <div
+              onclick="selectActivePlayer(${idx})"
+              class="px-3 py-2.5 cursor-pointer select-none border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-1 ${isTurn ? 'bg-amber-50/90 dark:bg-emerald-900/70' : 'bg-stone-50/80 dark:bg-stone-900/40'}"
+            >
+              <div class="flex items-center gap-1.5 min-w-0">
+                ${isLeading ? '<span title="Current Leader" class="text-sm shrink-0">👑</span>' : ''}
+                <span
+                  contenteditable="true"
+                  spellcheck="false"
+                  onclick="event.stopPropagation()"
+                  onblur="renamePlayer('${player.id}', this.textContent)"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
+                  class="font-extrabold text-sm sm:text-base text-stone-900 dark:text-stone-100 truncate outline-none focus:bg-white dark:focus:bg-stone-800 focus:px-1.5 rounded"
+                  title="Tap name to edit"
+                >${escapeHtml(player.name)}</span>
+              </div>
+              <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md shrink-0 ${isTurn ? 'bg-amber-400 text-stone-950' : 'text-stone-400 dark:text-stone-500'}">
+                ${isTurn ? 'Turn' : `${player.entries.length}w`}
+              </span>
+            </div>
+
+            <!-- Column Sub-headers matching sketch: Word | Point Value -->
+            <div class="grid grid-cols-[1fr_auto] px-2.5 sm:px-3.5 py-1.5 bg-stone-100/80 dark:bg-stone-900/60 border-b border-stone-200 dark:border-emerald-800/80 text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+              <span>Word</span>
+              <span>Pts</span>
+            </div>
+
+            <!-- Scrollable Word & Point Value Rows -->
+            <div id="player-scroll-${player.id}" class="flex-1 overflow-y-auto score-scroll max-h-[44vh] sm:max-h-[48vh] divide-y divide-stone-100 dark:divide-emerald-900/30">
+              ${rowsHtml}
+            </div>
+
+            <!-- Sticky Total Footer matching sketch -->
+            <div class="px-3 py-2.5 bg-[#1e3a2f] text-white flex items-center justify-between border-t border-emerald-90">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-200">Total</span>
+              <span class="font-mono font-extrabold text-lg sm:text-xl tracking-tight text-amber-300">${total}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPlayerSelector() {
+      const bar = document.getElementById('player-selector-bar');
+      bar.innerHTML = state.players.map((p, idx) => {
+        const active = idx === state.activePlayerIndex;
+        return `
+          <button
+            type="button"
+            onclick="selectActivePlayer(${idx})"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+              active
+                ? 'bg-[#1e3a2f] text-amber-300 shadow-xs ring-2 ring-amber-400/50'
+                : 'bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-700'
+            }"
+          >
+            ${escapeHtml(p.name)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    /* ==========================================================================
+       6. MANUAL WORD & POINT ENTRY WITH +50 BINGO TOGGLE
+       ========================================================================== */
+    const wordInputEl = document.getElementById('word-input');
+    const pointsInputEl = document.getElementById('points-input');
+
+    wordInputEl.addEventListener('input', (e) => {
+      const cleaned = e.target.value.toUpperCase().replace(/[^A-Z?]/g, '');
+      if (e.target.value !== cleaned) {
+        e.target.value = cleaned;
+      }
+      entryDraft.word = cleaned;
+
+      // Show a non-intrusive visual hint when 7+ letters are typed (never forces it)
+      const hintBar = document.getElementById('bingo-hint-bar');
+      if (cleaned.length >= 7 && !entryDraft.bingo) {
+        hintBar.classList.remove('hidden');
+      } else {
+        hintBar.classList.add('hidden');
+      }
+
+      document.getElementById('dict-status-bar').classList.add('hidden');
+      document.getElementById('clear-word-btn').classList.toggle('hidden', cleaned.length === 0 && !pointsInputEl.value);
+    });
+
+    pointsInputEl.addEventListener('input', (e) => {
+      entryDraft.basePoints = e.target.value;
+      document.getElementById('clear-word-btn').classList.toggle('hidden', !wordInputEl.value && !e.target.value);
+      updateEntryPreviewUI();
+    });
+
+    wordInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        pointsInputEl.focus();
+      }
+    });
+
+    pointsInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitTurnScore();
+      }
+    });
+
+    function toggleBingo() {
+      entryDraft.bingo = !entryDraft.bingo;
+      if (entryDraft.bingo) {
+        document.getElementById('bingo-hint-bar').classList.add('hidden');
+      }
+      updateEntryPreviewUI();
+    }
+
+    function updateEntryPreviewUI() {
+      const bingoBtn = document.getElementById('btn-bingo');
+      const addBtnLabel = document.getElementById('add-btn-label');
+      const rawPts = parseInt(pointsInputEl.value, 10);
+      const hasPts = !isNaN(rawPts);
+      const totalTurnPts = (hasPts ? rawPts : 0) + (entryDraft.bingo ? 50 : 0);
+
+      bingoBtn.className = entryDraft.bingo
+        ? 'px-3 py-2.5 rounded-xl text-xs font-extrabold bg-amber-400 text-stone-950 shadow-sm ring-2 ring-amber-300 transition whitespace-nowrap flex items-center gap-1'
+        : 'px-3 py-2.5 rounded-xl text-xs font-extrabold border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 transition whitespace-nowrap flex items-center gap-1';
+
+      bingoBtn.innerHTML = entryDraft.bingo ? '<span>★ +50 Bingo</span>' : '<span>+50 Bingo</span>';
+
+      if (hasPts || entryDraft.bingo) {
+        addBtnLabel.textContent = `Add (${totalTurnPts})`;
+      } else {
+        addBtnLabel.textContent = 'Add';
+      }
+    }
+
+    function resetEntryForm() {
+      entryDraft = {
+        word: '',
+        basePoints: '',
+        bingo: false
+      };
+      wordInputEl.value = '';
+      pointsInputEl.value = '';
+      document.getElementById('clear-word-btn').classList.add('hidden');
+      document.getElementById('bingo-hint-bar').classList.add('hidden');
+      document.getElementById('dict-status-bar').classList.add('hidden');
+      updateEntryPreviewUI();
+    }
+
+    /* ==========================================================================
+       7. LOGGING TURNS, UNDO, EDITING & PLAYER MANAGEMENT
+       ========================================================================== */
+    function selectActivePlayer(index) {
+      if (index >= 0 && index < state.players.length) {
+        state.activePlayerIndex = index;
+        renderAll();
+      }
+    }
+
+    function submitTurnScore() {
+      const rawWord = wordInputEl.value.trim().toUpperCase();
+      const enteredPts = parseInt(pointsInputEl.value, 10) || 0;
+      const bingoBonus = entryDraft.bingo ? 50 : 0;
+      const totalPoints = enteredPts + bingoBonus;
+
+      if (!rawWord && totalPoints === 0) {
+        showToast('Enter a word and point value (or tap Pass)', 'warning');
+        wordInputEl.focus();
+        return;
+      }
+
+      const player = state.players[state.activePlayerIndex];
+      const entryId = 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const usedLetters = rawWord.replace(/[^A-Z?]/g, '').split('');
+
+      const newEntry = {
+        id: entryId,
+        word: rawWord || 'PLAY',
+        basePoints: enteredPts,
+        points: totalPoints,
+        bingo: entryDraft.bingo,
+        usedLetters
+      };
+
+      player.entries.push(newEntry);
+      state.turnHistory.push({ playerId: player.id, entryId });
+
+      // Advance to next player automatically
+      state.activePlayerIndex = (state.activePlayerIndex + 1) % state.players.length;
+
+      resetEntryForm();
+      renderAll();
+
+      // Auto-scroll that player's column to the bottom
+      const scroller = document.getElementById(`player-scroll-${player.id}`);
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+
+      if (newEntry.bingo) {
+        triggerConfetti();
+        showToast(`★ BINGO! +${totalPoints} pts for ${player.name}!`, 'success');
+      }
+    }
+
+    function logPassTurn() {
+      const player = state.players[state.activePlayerIndex];
+      const entryId = 'e_' + Date.now();
+      player.entries.push({
+        id: entryId,
+        word: 'PASS',
+        basePoints: 0,
+        points: 0,
+        bingo: false,
+        usedLetters: []
+      });
+      state.turnHistory.push({ playerId: player.id, entryId });
+      state.activePlayerIndex = (state.activePlayerIndex + 1) % state.players.length;
+      resetEntryForm();
+      renderAll();
+      showToast(`${player.name} passed (0 pts)`);
+    }
+
+    function undoLastTurn() {
+      if (state.turnHistory.length === 0) return;
+      const last = state.turnHistory.pop();
+      const pIdx = state.players.findIndex(p => p.id === last.playerId);
+      if (pIdx !== -1) {
+        const player = state.players[pIdx];
+        player.entries = player.entries.filter(e => e.id !== last.entryId);
+        state.activePlayerIndex = pIdx;
+        showToast(`Undid last turn for ${player.name}`);
+      }
+      renderAll();
+    }
+
+    function openEditEntryModal(playerId, entryId) {
+      const player = state.players.find(p => p.id === playerId);
+      if (!player) return;
+      const entry = player.entries.find(e => e.id === entryId);
+      if (!entry) return;
+
+      editingTarget = { playerId, entryId };
+      const isBingo = Boolean(entry.bingo);
+      const basePts = entry.basePoints !== undefined
+        ? entry.basePoints
+        : (isBingo ? entry.points - 50 : entry.points);
+
+      document.getElementById('edit-word-field').value = entry.word;
+      document.getElementById('edit-points-field').value = basePts;
+      document.getElementById('edit-bingo-field').checked = isBingo;
+      openModal('edit-entry-modal');
+    }
+
+    function saveEditedEntry() {
+      const player = state.players.find(p => p.id === editingTarget.playerId);
+      if (!player) return;
+      const entry = player.entries.find(e => e.id === editingTarget.entryId);
+      if (!entry) return;
+
+      const updatedWord = document.getElementById('edit-word-field').value.trim().toUpperCase() || 'WORD';
+      const updatedBasePoints = parseInt(document.getElementById('edit-points-field').value, 10) || 0;
+      const updatedBingo = document.getElementById('edit-bingo-field').checked;
+
+      entry.word = updatedWord;
+      entry.basePoints = updatedBasePoints;
+      entry.bingo = updatedBingo;
+      entry.points = updatedBasePoints + (updatedBingo ? 50 : 0);
+      entry.usedLetters = updatedWord.replace(/[^A-Z?]/g, '').split('');
+
+      closeModal('edit-entry-modal');
+      renderAll();
+      showToast('Turn updated', 'success');
+    }
+
+    function deleteEditedEntry() {
+      const player = state.players.find(p => p.id === editingTarget.playerId);
+      if (!player) return;
+      player.entries = player.entries.filter(e => e.id !== editingTarget.entryId);
+      state.turnHistory = state.turnHistory.filter(h => h.entryId !== editingTarget.entryId);
+
+      closeModal('edit-entry-modal');
+      renderAll();
+      showToast('Entry removed');
+    }
+
+    function renamePlayer(playerId, rawName) {
+      const player = state.players.find(p => p.id === playerId);
+      if (!player) return;
+      const cleaned = rawName.trim().slice(0, 18);
+      if (cleaned) {
+        player.name = cleaned;
+        renderAll();
+      } else {
+        renderScoreboard();
+      }
+    }
+
+    function addPlayer() {
+      if (state.players.length >= 4) {
+        showToast('Maximum 4 players supported', 'warning');
+        return;
+      }
+      const nextNum = state.players.length + 1;
+      state.players.push({
+        id: 'p_' + Date.now(),
+        name: `Player ${nextNum}`,
+        entries: []
+      });
+      renderAll();
+      renderManagePlayersList();
+      showToast(`Added Player ${nextNum}`, 'success');
+    }
+
+    function removePlayer(playerId) {
+      if (state.players.length <= 2) {
+        showToast('At least 2 players are required', 'warning');
+        return;
+      }
+      state.players = state.players.filter(p => p.id !== playerId);
+      if (state.activePlayerIndex >= state.players.length) {
+        state.activePlayerIndex = 0;
+      }
+      renderAll();
+      renderManagePlayersList();
+    }
+
+    function openAddPlayerModal() {
+      if (state.players.length < 4) {
+        addPlayer();
+      } else {
+        openGameMenuModal();
+      }
+    }
+
+    /* ==========================================================================
+       8. DICTIONARY CHECKER (ONLINE API + GRACEFUL FALLBACK)
+       ========================================================================== */
+    async function verifyWordDictionary() {
+      const word = wordInputEl.value.trim().toLowerCase().replace(/[^a-z]/g, '');
+      const statusBar = document.getElementById('dict-status-bar');
+
+      if (!word) {
+        showToast('Type a word first to check it', 'warning');
+        return;
+      }
+
+      statusBar.classList.remove('hidden');
+      statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300';
+      statusBar.innerHTML = `<span>Checking <strong>${word.toUpperCase()}</strong> in dictionary...</span>`;
+
+      try {
+        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+        if (res.ok) {
+          const data = await res.json();
+          const def = data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition || 'Valid English word.';
+          statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700';
+          statusBar.innerHTML = `
+            <div class="truncate">
+              <span class="font-extrabold">✓ VALID:</span> <span class="italic">${escapeHtml(def)}</span>
+            </div>
+            <button onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100">✕</button>
+          `;
+        } else {
+          statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-rose-100 dark:bg-rose-950/80 text-rose-900 dark:text-rose-200 border border-rose-300 dark:border-rose-700';
+          statusBar.innerHTML = `
+            <div>
+              <span class="font-extrabold">✕ NOT FOUND:</span> "${word.toUpperCase()}" was not found in standard dictionary.
+            </div>
+            <button onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100">✕</button>
+          `;
+        }
+      } catch (err) {
+        statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700';
+        statusBar.innerHTML = `
+          <div>
+            <span class="font-bold">Offline Mode:</span> Connect to internet to verify "${word.toUpperCase()}".
+          </div>
+          <button onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100">✕</button>
+        `;
+      }
+    }
+
+    /* ==========================================================================
+       9. REMAINING TILE BAG TRACKER (100 STANDARD TILES)
+       ========================================================================== */
+    function computeRemainingTiles() {
+      const remaining = { ...STANDARD_TILE_COUNTS };
+
+      if (state.autoDeductTiles) {
+        state.players.forEach(player => {
+          player.entries.forEach(entry => {
+            if (entry.isEndAdjustment) return;
+            const letters = entry.usedLetters || [];
+            letters.forEach(ch => {
+              if (remaining[ch] !== undefined) {
+                remaining[ch] = Math.max(0, remaining[ch] - 1);
+              }
+            });
+          });
+        });
+      }
+
+      // Apply manual user adjustments
+      Object.entries(state.manualBagAdjustments || {}).forEach(([ch, delta]) => {
+        if (remaining[ch] !== undefined) {
+          remaining[ch] = Math.max(0, Math.min(STANDARD_TILE_COUNTS[ch], remaining[ch] + delta));
+        }
+      });
+
+      return remaining;
+    }
+
+    function updateRemainingTileBadge() {
+      const rem = computeRemainingTiles();
+      const totalLeft = Object.values(rem).reduce((a, b) => a + b, 0);
+      document.getElementById('remaining-tiles-badge').textContent = totalLeft;
+    }
+
+    function openTileBagModal() {
+      document.getElementById('auto-deduct-toggle').checked = state.autoDeductTiles;
+      renderTileBagGrid();
+      openModal('tile-bag-modal');
+    }
+
+    function renderTileBagGrid() {
+      const rem = computeRemainingTiles();
+      let totalLeft = 0;
+      let vowelsLeft = 0;
+      let consonantsLeft = 0;
+      const blanksLeft = rem['?'] || 0;
+
+      const keys = Object.keys(STANDARD_TILE_COUNTS);
+      const grid = document.getElementById('tile-bag-grid');
+
+      grid.innerHTML = keys.map(ch => {
+        const count = rem[ch];
+        const max = STANDARD_TILE_COUNTS[ch];
+        totalLeft += count;
+        if (VOWELS.has(ch)) vowelsLeft += count;
+        else if (ch !== '?') consonantsLeft += count;
+
+        const depleted = count === 0;
+        return `
+          <div class="flex flex-col items-center p-1.5 rounded-xl border ${depleted ? 'opacity-40 border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-900' : 'border-amber-300/70 dark:border-emerald-800 bg-amber-50/50 dark:bg-stone-900/60'}">
+            <div class="w-8 h-8 rounded-lg scrabble-tile flex items-center justify-center relative font-extrabold text-sm">
+              <span>${ch}</span>
+              <span class="text-[8px] font-bold absolute bottom-0.5 right-1">${LETTER_POINTS[ch]}</span>
+            </div>
+            <div class="mt-1.5 flex items-center gap-1">
+              <button onclick="adjustTileBag('${ch}', -1)" class="w-5 h-5 rounded bg-stone-200 dark:bg-stone-800 text-xs font-bold hover:bg-stone-300">-</button>
+              <span class="font-mono font-bold text-xs w-4 text-center">${count}</span>
+              <button onclick="adjustTileBag('${ch}', 1)" class="w-5 h-5 rounded bg-stone-200 dark:bg-stone-800 text-xs font-bold hover:bg-stone-300">+</button>
+            </div>
+            <span class="text-[9px] text-stone-400">of ${max}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('modal-tiles-count').textContent = `${totalLeft} left`;
+      document.getElementById('bag-vowels-count').textContent = vowelsLeft;
+      document.getElementById('bag-consonants-count').textContent = consonantsLeft;
+      document.getElementById('bag-blanks-count').textContent = blanksLeft;
+      updateRemainingTileBadge();
+    }
+
+    function adjustTileBag(ch, delta) {
+      state.manualBagAdjustments[ch] = (state.manualBagAdjustments[ch] || 0) + delta;
+      saveState();
+      renderTileBagGrid();
+    }
+
+    function toggleAutoDeduct(enabled) {
+      state.autoDeductTiles = enabled;
+      saveState();
+      renderTileBagGrid();
+    }
+
+    function resetManualTileOverrides() {
+      state.manualBagAdjustments = {};
+      saveState();
+      renderTileBagGrid();
+      showToast('Tile bag overrides reset');
+    }
+
+    /* ==========================================================================
+       10. END-GAME RACK DEDUCTION & WINNER CELEBRATION
+       ========================================================================== */
+    function openEndGameModal() {
+      const results = document.getElementById('end-game-results');
+      results.classList.add('hidden');
+      document.getElementById('apply-endgame-btn').classList.remove('hidden');
+      document.getElementById('end-game-live-preview').classList.remove('hidden');
+
+      // Default finisher to the player whose turn just ended (previous player) or first player
+      const prevIdx = (state.activePlayerIndex - 1 + state.players.length) % state.players.length;
+      endGameState = {
+        wentOutPlayerId: state.players[prevIdx]?.id || state.players[0].id,
+        racks: {}
+      };
+      state.players.forEach(p => {
+        endGameState.racks[p.id] = { letters: [], manualPts: '' };
+      });
+
+      renderEndGameWizard();
+      openModal('end-game-modal');
+    }
+
+    function setWentOutPlayer(playerId) {
+      endGameState.wentOutPlayerId = playerId;
+      // Clear unplayed rack for the player who emptied their rack
+      if (playerId !== 'NONE' && endGameState.racks[playerId]) {
+        endGameState.racks[playerId] = { letters: [], manualPts: '' };
+      }
+      renderEndGameWizard();
+    }
+
+    function addRackLetter(playerId, letter) {
+      const rack = endGameState.racks[playerId];
+      if (!rack) return;
+      if (rack.letters.length >= 7) {
+        showToast('Maximum 7 tiles in a Scrabble rack', 'warning');
+        return;
+      }
+      rack.letters.push(letter);
+      rack.manualPts = ''; // Switch back to letter-sum mode when tapping tiles
+      renderEndGameWizard();
+    }
+
+    function clearRackLetters(playerId) {
+      if (!endGameState.racks[playerId]) return;
+      endGameState.racks[playerId] = { letters: [], manualPts: '' };
+      renderEndGameWizard();
+    }
+
+    function updateManualRackPoints(playerId, val) {
+      if (!endGameState.racks[playerId]) return;
+      endGameState.racks[playerId].manualPts = val;
+      updateEndGameLivePreview();
+    }
+
+    function getPlayerRackPenalty(playerId) {
+      if (endGameState.wentOutPlayerId === playerId) return 0;
+      const rack = endGameState.racks[playerId] || { letters: [], manualPts: '' };
+      if (rack.manualPts !== '' && !isNaN(parseInt(rack.manualPts, 10))) {
+        return Math.max(0, parseInt(rack.manualPts, 10));
+      }
+      return rack.letters.reduce((sum, ch) => sum + (LETTER_POINTS[ch] || 0), 0);
+    }
+
+    function renderEndGameWizard() {
+      const body = document.getElementById('end-game-body');
+      const alphabet = Object.keys(LETTER_POINTS);
+
+      const step1Html = `
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-900 dark:text-emerald-300">
+            Step 1: Who played their last tile (went out)?
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            ${state.players.map(p => {
+              const selected = endGameState.wentOutPlayerId === p.id;
+              return `
+                <button
+                  type="button"
+                  onclick="setWentOutPlayer('${p.id}')"
+                  class="px-3 py-2 rounded-xl text-xs font-extrabold border text-left transition flex items-center justify-between ${
+                    selected
+                      ? 'bg-[#1e3a2f] text-amber-300 border-emerald-700 ring-2 ring-amber-400/50 shadow-xs'
+                      : 'bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-300 dark:border-emerald-800 hover:bg-stone-200 dark:hover:bg-stone-800'
+                  }"
+                >
+                  <span class="truncate">${escapeHtml(p.name)}</span>
+                  <span>${selected ? '✓' : ''}</span>
+                </button>
+              `;
+            }).join('')}
+            <button
+              type="button"
+              onclick="setWentOutPlayer('NONE')"
+              class="px-3 py-2 rounded-xl text-xs font-bold border text-left transition flex items-center justify-between ${
+                endGameState.wentOutPlayerId === 'NONE'
+                  ? 'bg-stone-800 text-amber-300 border-stone-600 ring-2 ring-amber-400/40'
+                  : 'bg-stone-100 dark:bg-stone-900 text-stone-500 dark:text-stone-400 border-stone-300 dark:border-emerald-800'
+              }"
+            >
+              <span class="truncate">Nobody (Blocked)</span>
+              <span>${endGameState.wentOutPlayerId === 'NONE' ? '✓' : ''}</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      const stuckPlayers = state.players.filter(p => p.id !== endGameState.wentOutPlayerId);
+
+      const step2Html = `
+        <div class="space-y-3">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-900 dark:text-emerald-300">
+            Step 2: Enter Unplayed Tiles Left in Hand
+          </div>
+          ${stuckPlayers.map(p => {
+            const rack = endGameState.racks[p.id] || { letters: [], manualPts: '' };
+            const currentPenalty = getPlayerRackPenalty(p.id);
+
+            return `
+              <div class="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900/75 border border-stone-200 dark:border-emerald-800 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <span class="font-extrabold text-sm text-stone-900 dark:text-stone-100">${escapeHtml(p.name)}'s Remaining Tiles</span>
+                    <span class="ml-1.5 text-xs font-mono text-rose-600 dark:text-rose-400 font-bold">(-${currentPenalty} pts)</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[11px] font-semibold text-stone-500">Or Pts:</span>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      value="${escapeHtml(rack.manualPts)}"
+                      oninput="updateManualRackPoints('${p.id}', this.value)"
+                      placeholder="${rack.letters.reduce((s, c) => s + (LETTER_POINTS[c] || 0), 0)}"
+                      class="w-14 px-2 py-1 rounded-lg bg-white dark:bg-stone-800 border border-stone-300 dark:border-emerald-700 font-mono font-bold text-xs text-right"
+                    />
+                  </div>
+                </div>
+
+                <!-- Selected Unplayed Rack Tiles Display -->
+                <div class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white dark:bg-stone-950/60 border border-dashed border-stone-300 dark:border-emerald-800 flex items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1">
+                    ${rack.letters.length === 0
+                      ? '<span class="text-[11px] text-stone-400 italic">Tap letters below or type total points above</span>'
+                      : rack.letters.map(ch => `
+                          <span class="w-7 h-7 rounded scrabble-tile inline-flex items-center justify-center relative font-extrabold text-xs">
+                            ${ch}
+                            <span class="text-[7px] font-bold absolute bottom-0.5 right-0.5">${LETTER_POINTS[ch]}</span>
+                          </span>
+                        `).join('')
+                    }
+                  </div>
+                  ${rack.letters.length > 0 ? `
+                    <button type="button" onclick="clearRackLetters('${p.id}')" class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline shrink-0">
+                      Clear
+                    </button>
+                  ` : ''}
+                </div>
+
+                <!-- Compact Official Scrabble Tile Quick-Picker -->
+                <div class="flex flex-wrap gap-1">
+                  ${alphabet.map(ch => `
+                    <button
+                      type="button"
+                      onclick="addRackLetter('${p.id}', '${ch}')"
+                      class="w-7 h-7 rounded-md scrabble-tile flex flex-col items-center justify-center relative text-[11px] font-extrabold"
+                      title="${ch === '?' ? 'Blank Tile (0 pts)' : `${ch} (${LETTER_POINTS[ch]} pts)`}"
+                    >
+                      <span class="leading-none">${ch}</span>
+                      <span class="text-[7px] font-bold leading-none opacity-80">${LETTER_POINTS[ch]}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      body.innerHTML = step1Html + step2Html;
+      updateEndGameLivePreview();
+    }
+
+    function updateEndGameLivePreview() {
+      const previewEl = document.getElementById('end-game-live-preview');
+      const wentOutPlayer = state.players.find(p => p.id === endGameState.wentOutPlayerId);
+
+      let totalUnplayed = 0;
+      const lines = [];
+
+      state.players.forEach(p => {
+        const baseTotal = getPlayerTotal(p);
+        if (wentOutPlayer && p.id === wentOutPlayer.id) return;
+        const penalty = getPlayerRackPenalty(p.id);
+        totalUnplayed += penalty;
+        lines.push(`
+          <div class="flex items-center justify-between text-stone-700 dark:text-stone-300">
+            <span><strong>${escapeHtml(p.name)}</strong> (unplayed rack): <span class="text-rose-600 dark:text-rose-400 font-mono font-bold">-${penalty} pts</span></span>
+            <span class="font-mono font-bold">${baseTotal} → <strong>${baseTotal - penalty}</strong></span>
+          </div>
+        `);
+      });
+
+      if (wentOutPlayer) {
+        const finisherBase = getPlayerTotal(wentOutPlayer);
+        lines.unshift(`
+          <div class="flex items-center justify-between text-emerald-900 dark:text-emerald-300">
+            <span>🏆 <strong>${escapeHtml(wentOutPlayer.name)}</strong> (went out bonus): <span class="font-mono font-extrabold">+${totalUnplayed} pts</span></span>
+            <span class="font-mono font-bold">${finisherBase} → <strong>${finisherBase + totalUnplayed}</strong></span>
+          </div>
+        `);
+      }
+
+      previewEl.innerHTML = `
+        <div class="font-extrabold uppercase tracking-wider text-[10px] text-amber-800 dark:text-amber-300">Live Final Score Preview</div>
+        ${lines.join('')}
+      `;
+    }
+
+    function calculateAndApplyEndGame() {
+      const wentOutPlayer = state.players.find(p => p.id === endGameState.wentOutPlayerId);
+      let totalUnplayedBonus = 0;
+
+      state.players.forEach(player => {
+        if (wentOutPlayer && player.id === wentOutPlayer.id) return;
+        const rack = endGameState.racks[player.id] || { letters: [], manualPts: '' };
+        const penalty = getPlayerRackPenalty(player.id);
+
+        if (penalty > 0) {
+          totalUnplayedBonus += penalty;
+          const label = rack.letters.length > 0
+            ? `UNPLAYED RACK (${rack.letters.join('')})`
+            : 'UNPLAYED RACK';
+          player.entries.push({
+            id: 'end_' + Date.now() + '_' + player.id,
+            word: label,
+            basePoints: -penalty,
+            points: -penalty,
+            bingo: false,
+            usedLetters: [],
+            isEndAdjustment: true
+          });
+        }
+      });
+
+      if (wentOutPlayer && totalUnplayedBonus > 0) {
+        wentOutPlayer.entries.push({
+          id: 'bonus_' + Date.now(),
+          word: 'OUT BONUS',
+          basePoints: totalUnplayedBonus,
+          points: totalUnplayedBonus,
+          bingo: false,
+          usedLetters: [],
+          isEndAdjustment: true
+        });
+      }
+
+      // Compute final standings & highlight stats
+      const standings = state.players
+        .map(p => ({ name: p.name, total: getPlayerTotal(p), entries: p.entries }))
+        .sort((a, b) => b.total - a.total);
+
+      let bestWord = { word: '-', points: 0, player: '-' };
+      let totalBingos = 0;
+      state.players.forEach(p => {
+        p.entries.forEach(e => {
+          if (e.bingo) totalBingos++;
+          if (!e.isEndAdjustment && e.points > bestWord.points) {
+            bestWord = { word: e.word, points: e.points, player: p.name };
+          }
+        });
+      });
+
+      // Save to past games archive
+      state.pastGames.unshift({
+        id: 'g_' + Date.now(),
+        date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }),
+        standings: standings.map(s => ({ name: s.name, total: s.total })),
+        bestWord
+      });
+      if (state.pastGames.length > 20) state.pastGames.pop();
+
+      renderAll();
+
+      const results = document.getElementById('end-game-results');
+      results.classList.remove('hidden');
+      document.getElementById('apply-endgame-btn').classList.add('hidden');
+      document.getElementById('end-game-live-preview').classList.add('hidden');
+
+      const winner = standings[0];
+      const runnerUp = standings[1];
+      const margin = runnerUp ? winner.total - runnerUp.total : 0;
+
+      results.innerHTML = `
+        <div class="text-center space-y-1">
+          <div class="text-3xl">🏆</div>
+          <div class="font-extrabold text-base sm:text-lg text-emerald-950 dark:text-amber-300">
+            ${escapeHtml(winner.name)} Wins with ${winner.total} pts!
+          </div>
+          <div class="text-xs text-stone-700 dark:text-stone-300">
+            ${runnerUp ? `Won by <strong>${margin} pts</strong> • ` : ''}Highest Play: <strong>${escapeHtml(bestWord.word)}</strong> (${bestWord.points} pts) • Bingos: <strong>${totalBingos}</strong>
+          </div>
+        </div>
+      `;
+
+      triggerConfetti();
+    }
+
+    /* ==========================================================================
+       11. GAME MENU, HISTORY & EXPORT
+       ========================================================================== */
+    function openGameMenuModal() {
+      renderManagePlayersList();
+      renderPastGamesList();
+      openModal('game-menu-modal');
+    }
+
+    function renderManagePlayersList() {
+      const container = document.getElementById('manage-players-list');
+      container.innerHTML = state.players.map((p, idx) => `
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono text-stone-400 w-4">${idx + 1}.</span>
+          <input
+            type="text"
+            value="${escapeHtml(p.name)}"
+            onchange="renamePlayer('${p.id}', this.value)"
+            class="flex-1 px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 text-xs font-bold"
+          />
+          ${state.players.length > 2 ? `
+            <button onclick="removePlayer('${p.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-bold">
+              Remove
+            </button>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderPastGamesList() {
+      const list = document.getElementById('past-games-list');
+      if (!state.pastGames || state.pastGames.length === 0) {
+        list.innerHTML = `<p class="text-stone-400 italic">No finished games saved yet. Tap "End Game" when a match ends to archive it here.</p>`;
+        return;
+      }
+
+      list.innerHTML = state.pastGames.map(g => `
+        <div class="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-900/60 border border-stone-200 dark:border-emerald-800/70 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-stone-800 dark:text-stone-100">
+              ${g.standings.map((s, i) => `${i === 0 ? '🏆 ' : ''}${escapeHtml(s.name)}: ${s.total}`).join(' · ')}
+            </div>
+            <div class="text-[11px] text-stone-500">
+              ${g.date} • Best: ${escapeHtml(g.bestWord?.word || '-')} (${g.bestWord?.points || 0})
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function startNewGameConfirm() {
+      closeModal('game-menu-modal');
+      document.getElementById('confirm-title').textContent = 'Start a New Game?';
+      document.getElementById('confirm-desc').textContent = 'All words and scores will reset to 0 while keeping your players.';
+      const btn = document.getElementById('confirm-action-btn');
+      btn.onclick = () => {
+        state.players.forEach(p => { p.entries = []; });
+        state.activePlayerIndex = 0;
+        state.turnHistory = [];
+        state.manualBagAdjustments = {};
+        resetEntryForm();
+        closeModal('confirm-modal');
+        renderAll();
+        showToast('New game started!', 'success');
+      };
+      openModal('confirm-modal');
+    }
+
+    function exportScoreSheet() {
+      const lines = ['SCRABBLE SCORE SUMMARY', '======================'];
+      state.players.forEach(p => {
+        lines.push(`\n${p.name.toUpperCase()} — Total: ${getPlayerTotal(p)} pts`);
+        p.entries.forEach((e, i) => {
+          lines.push(`  ${i + 1}. ${e.word}: ${e.points} pts`);
+        });
+      });
+      const text = lines.join('\n');
+
+      // Use textarea + execCommand('copy') for reliable clipboard copy in iframes & mobile webviews
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Score summary copied to clipboard!', 'success');
+      } catch (err) {
+        showToast('Could not copy summary', 'warning');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* ==========================================================================
+       12. CELEBRATION CONFETTI & SECURITY ESCAPING
+       ========================================================================== */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function triggerConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const pieces = Array.from({ length: 85 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 120,
+        size: 6 + Math.random() * 6,
+        color: ['#fbbf24', '#34d399', '#f43f5e', '#38bdf8', '#f5e6c8'][Math.floor(Math.random() * 5)],
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3 + Math.random() * 4,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.2
+      }));
+
+      let frame = 0;
+      function animateConfetti() {
+        frame++;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+        if (frame < 110) {
+          requestAnimationFrame(animateConfetti);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      animateConfetti();
+    }
+
+    /* ==========================================================================
+       13. BOOTSTRAP
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      initPWA();
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
