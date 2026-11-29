@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1e3a2f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -110,7 +110,7 @@
     }
   </style>
 </head>
-<body class="bg-felt-light dark:bg-felt-dark text-stone-900 dark:text-stone-100 linen-bg min-h-screen flex flex-col font-sans antialiased selection:bg-amber-300 selection:text-stone-900">
+<body class="bg-felt-light dark:bg-felt-dark text-stone-900 dark:text-stone-100 linen-bg h-[100dvh] overflow-hidden flex flex-col font-sans antialiased selection:bg-amber-300 selection:text-stone-900">
 
   <canvas id="confetti-canvas"></canvas>
 
@@ -118,53 +118,58 @@
   <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
 
   <!-- Top Navigation Header -->
-  <header class="sticky top-0 z-30 bg-[#1e3a2f] text-stone-100 shadow-md border-b border-emerald-900/60">
-    <div class="max-w-6xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+  <header class="shrink-0 z-30 bg-[#1e3a2f] text-stone-100 shadow-md border-b border-emerald-900/60">
+    <div class="max-w-6xl mx-auto px-2.5 sm:px-5 h-14 flex items-center justify-between gap-2">
       <!-- Brand / Title with Tactile Mini Tile -->
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-lg scrabble-tile flex flex-col items-center justify-center relative shrink-0">
-          <span class="font-extrabold text-lg leading-none tracking-tight">S</span>
-          <span class="text-[8px] font-bold leading-none absolute bottom-1 right-1">1</span>
+      <div class="flex items-center gap-2 min-w-0 shrink">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg scrabble-tile flex flex-col items-center justify-center relative shrink-0">
+          <span class="font-extrabold text-base sm:text-lg leading-none tracking-tight">S</span>
+          <span class="text-[8px] font-bold leading-none absolute bottom-0.5 right-1">1</span>
         </div>
-        <div class="truncate">
-          <h1 class="font-bold text-base sm:text-lg tracking-tight leading-tight truncate">Scrabble Keeper</h1>
-          <p class="text-[11px] text-emerald-200/80 hidden sm:block">Tap player column to switch turn</p>
+        <div class="min-w-0">
+          <h1 class="font-bold text-sm sm:text-lg tracking-tight leading-tight truncate">
+            <span class="sm:hidden">Scrabble</span>
+            <span class="hidden sm:inline">Scrabble Keeper</span>
+          </h1>
+          <p class="text-[11px] text-emerald-200/80 hidden sm:block">Tap a player header to switch turn</p>
         </div>
       </div>
 
       <!-- Action Toolbar -->
-      <div class="flex items-center gap-1.5 sm:gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <!-- Install PWA Button (shown when browser triggers beforeinstallprompt) -->
-        <button id="install-pwa-btn" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 font-semibold text-xs shadow transition">
+        <button id="install-pwa-btn" class="hidden items-center gap-1 px-2 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 font-semibold text-xs shadow transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
-          <span>Install</span>
+          <span class="hidden sm:inline">Install</span>
         </button>
 
-        <!-- Prominent End Game / Tally Remaining Tiles Trigger -->
-        <button onclick="openEndGameModal()" title="End Game & Tally Remaining Tiles" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-stone-950 text-xs font-extrabold shadow-sm transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          <span class="hidden md:inline">End Game / Tally Tiles</span>
-          <span class="md:hidden">End Game</span>
+        <!-- End Game / Tally Remaining Tiles Trigger -->
+        <button onclick="openEndGameModal()" title="End Game & Tally Remaining Tiles" class="flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-stone-950 text-xs font-extrabold shadow-sm transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="hidden md:inline">End Game / Tally</span>
+          <span class="hidden sm:inline md:hidden">End Game</span>
+          <span class="sm:hidden">End</span>
         </button>
 
         <!-- Tile Bag Drawer Trigger -->
-        <button onclick="openTileBagModal()" title="Remaining Tile Bag" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 text-xs font-semibold border border-emerald-700/70 transition">
-          <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-          <span>Tiles: <span id="remaining-tiles-badge" class="font-mono text-amber-300">100</span></span>
+        <button onclick="openTileBagModal()" title="Remaining Tile Bag" class="flex items-center gap-1 px-2 sm:px-2.5 py-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 text-xs font-semibold border border-emerald-700/70 transition">
+          <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+          <span class="hidden sm:inline">Tiles:</span>
+          <span id="remaining-tiles-badge" class="font-mono font-bold text-amber-300">100</span>
         </button>
 
         <!-- Undo Last Turn -->
-        <button id="undo-btn" onclick="undoLastTurn()" title="Undo Last Turn" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-emerald-50 border border-emerald-700/70 transition">
+        <button id="undo-btn" onclick="undoLastTurn()" title="Undo Last Turn" aria-label="Undo Last Turn" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-emerald-50 border border-emerald-700/70 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l4-4m-4 4l4 4"/></svg>
         </button>
 
         <!-- Players / Game Menu -->
-        <button onclick="openGameMenuModal()" title="Game Options & History" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 border border-emerald-700/70 transition">
+        <button onclick="openGameMenuModal()" title="Game Options & History" aria-label="Game Options and History" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 border border-emerald-700/70 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
         </button>
 
         <!-- Theme Toggle -->
-        <button onclick="toggleTheme()" title="Toggle Light/Dark Theme" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 border border-emerald-700/70 transition">
+        <button onclick="toggleTheme()" title="Toggle Light/Dark Theme" aria-label="Toggle Light or Dark Theme" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 border border-emerald-700/70 transition">
           <svg id="theme-icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
           <svg id="theme-icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
         </button>
@@ -172,44 +177,38 @@
     </div>
   </header>
 
-  <!-- Main Workspace: Scoreboard Columns (Sketch Layout) + Bottom Word Entry Dock -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-2 sm:px-5 pt-3 pb-4 flex flex-col gap-3">
+  <!-- Main Workspace: Scoreboard Columns + Bottom Word Entry Dock -->
+  <main class="flex-1 min-h-0 max-w-6xl w-full mx-auto px-2 sm:px-5 pt-2.5 pb-3 flex flex-col gap-2.5">
 
-    <!-- Scoreboard Grid (Side-by-side Player Columns matching user's sketch) -->
-    <section aria-label="Players Scoreboard" class="flex-1 flex flex-col min-h-[260px]">
-      <div class="flex items-center justify-between px-1 mb-1.5">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Players</span>
-          <span id="turn-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200 border border-amber-300/70 dark:border-amber-700/60">
+    <!-- Scoreboard Grid (Side-by-side Player Columns) -->
+    <section aria-label="Players Scoreboard" class="flex-1 min-h-0 flex flex-col">
+      <div class="shrink-0 flex items-center justify-between px-1 mb-1.5 gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 shrink-0">Players</span>
+          <span id="turn-pill" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200 border border-amber-300/70 dark:border-amber-700/60 truncate">
             Mom's Turn
           </span>
         </div>
-        <div class="flex items-center gap-2">
-          <button onclick="openAddPlayerModal()" class="text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:underline flex items-center gap-1">
-            <span>+ Player</span>
-          </button>
-          <span class="text-stone-300 dark:text-stone-600">|</span>
-          <button onclick="openEndGameModal()" class="text-xs font-bold text-amber-800 dark:text-amber-300 hover:underline flex items-center gap-1">
-            <span>🏁 Tally Remaining Tiles</span>
-          </button>
-        </div>
+        <button id="add-player-inline-btn" onclick="openAddPlayerModal()" class="text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:underline flex items-center gap-1 shrink-0 py-0.5 px-1">
+          <span>+ Player</span>
+        </button>
       </div>
 
       <!-- Dynamic Player Columns Container -->
-      <div id="scoreboard-grid" class="grid grid-cols-2 gap-2 sm:gap-4 flex-1">
+      <div id="scoreboard-grid" class="grid grid-cols-2 gap-2 sm:gap-4 flex-1 min-h-0">
         <!-- Populated by JS -->
       </div>
     </section>
 
     <!-- Bottom Manual Word & Point Entry Dock -->
-    <section aria-label="Add Word Score" class="sticky bottom-0 z-20 bg-white/95 dark:bg-felt-cardDark/95 backdrop-blur-md rounded-2xl shadow-xl border border-stone-200/90 dark:border-emerald-800/80 p-3 sm:p-4 pb-safe">
+    <section aria-label="Add Word Score" class="shrink-0 z-20 bg-white/95 dark:bg-felt-cardDark/95 backdrop-blur-md rounded-2xl shadow-xl border border-stone-200/90 dark:border-emerald-800/80 p-3 sm:p-4 pb-safe">
       
       <!-- Top Row: Active Player Switcher Pills + Pass Shortcut -->
       <div class="flex items-center justify-between gap-2 mb-2.5">
-        <div id="player-selector-bar" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div id="player-selector-bar" class="flex items-center gap-1.5 overflow-x-auto p-1 -m-1">
           <!-- Populated by JS -->
         </div>
-        <button type="button" onclick="logPassTurn()" class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-stone-200/80 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition shrink-0">
+        <button type="button" onclick="logPassTurn()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-200/80 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition shrink-0">
           Pass (0)
         </button>
       </div>
@@ -226,12 +225,12 @@
             autocapitalize="characters"
             spellcheck="false"
             placeholder="Word played (e.g. QUARTZ)..."
-            class="w-full pl-3.5 pr-20 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-900/80 border border-stone-300 dark:border-emerald-800 font-bold tracking-wider uppercase text-sm sm:text-base text-stone-900 dark:text-stone-100 placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            class="w-full pl-3.5 pr-24 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-900/80 border border-stone-300 dark:border-emerald-800 font-bold tracking-wider uppercase text-base text-stone-900 dark:text-stone-100 placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
           />
-          <button id="clear-word-btn" onclick="resetEntryForm()" class="hidden absolute right-14 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200" title="Clear">
+          <button id="clear-word-btn" type="button" onclick="resetEntryForm()" class="hidden absolute right-16 top-1/2 -translate-y-1/2 p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200" title="Clear" aria-label="Clear entry">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
           </button>
-          <button id="verify-word-btn" onclick="verifyWordDictionary()" title="Check word in dictionary" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-stone-200/90 dark:bg-stone-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-[11px] font-semibold text-stone-700 dark:text-stone-300 transition">
+          <button id="verify-word-btn" type="button" onclick="verifyWordDictionary()" title="Check word in English dictionary" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg bg-stone-200/90 dark:bg-stone-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-semibold text-stone-700 dark:text-stone-300 transition">
             Check
           </button>
         </div>
@@ -245,6 +244,7 @@
               id="points-input"
               type="number"
               inputmode="numeric"
+              min="0"
               placeholder="0"
               aria-label="Word Point Value"
               class="w-full bg-transparent font-mono font-extrabold text-base sm:text-lg text-right text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none"
@@ -264,6 +264,7 @@
 
           <!-- Submit Turn Button -->
           <button
+            type="button"
             id="add-score-btn"
             onclick="submitTurnScore()"
             class="px-4 py-2.5 rounded-xl bg-[#1e3a2f] hover:bg-emerald-800 active:scale-[0.98] text-white font-bold text-sm shadow-md flex items-center gap-1.5 transition shrink-0"
@@ -277,7 +278,7 @@
       <!-- Subtle 7+ Letter Bingo Hint (Non-intrusive visual prompt) -->
       <div id="bingo-hint-bar" class="hidden mt-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300/80 dark:border-amber-700/70 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
         <span>✨ 7+ letters typed! Used all 7 rack tiles?</span>
-        <button type="button" onclick="toggleBingo()" class="font-extrabold underline text-amber-800 dark:text-amber-300">
+        <button type="button" onclick="toggleBingo()" class="font-extrabold underline text-amber-800 dark:text-amber-300 shrink-0">
           Apply +50 Bingo
         </button>
       </div>
@@ -290,50 +291,65 @@
   <!-- ==================== MODALS ==================== -->
 
   <!-- 1. Edit Turn Entry Modal -->
-  <div id="edit-entry-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="edit-entry-modal" onclick="if (event.target === this) closeModal('edit-entry-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 dark:border-emerald-800">
       <div class="flex items-center justify-between mb-3">
         <h2 class="font-bold text-lg">Edit Turn Entry</h2>
-        <button onclick="closeModal('edit-entry-modal')" class="p-1 rounded-lg text-stone-400 hover:text-stone-600">✕</button>
+        <button type="button" onclick="closeModal('edit-entry-modal')" aria-label="Close" class="p-1.5 rounded-lg text-stone-400 hover:text-stone-600">✕</button>
       </div>
       <div class="space-y-3">
         <div>
-          <label class="block text-xs font-semibold uppercase text-stone-500 dark:text-stone-400 mb-1">Word</label>
-          <input id="edit-word-field" type="text" class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 font-bold uppercase" />
+          <label for="edit-word-field" class="block text-xs font-semibold uppercase text-stone-500 dark:text-stone-400 mb-1">Word</label>
+          <input id="edit-word-field" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 font-bold uppercase text-base" />
         </div>
         <div>
-          <label class="block text-xs font-semibold uppercase text-stone-500 dark:text-stone-400 mb-1">Base Points (Before Bingo)</label>
-          <input id="edit-points-field" type="number" inputmode="numeric" class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 font-mono font-bold" />
+          <label for="edit-points-field" class="block text-xs font-semibold uppercase text-stone-500 dark:text-stone-400 mb-1">Base Points (Before Bingo)</label>
+          <input id="edit-points-field" type="number" inputmode="numeric" class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 font-mono font-bold text-base" />
         </div>
-        <label class="flex items-center justify-between p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800 cursor-pointer">
+        <label id="edit-bingo-row" class="flex items-center justify-between p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800 cursor-pointer">
           <span class="text-xs font-extrabold text-amber-900 dark:text-amber-200">★ Include +50 Bingo Bonus</span>
           <input id="edit-bingo-field" type="checkbox" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500" />
         </label>
       </div>
       <div class="mt-5 flex items-center justify-between gap-2">
-        <button onclick="deleteEditedEntry()" class="px-3 py-2 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-bold hover:bg-rose-200 transition">
+        <button type="button" onclick="deleteEditedEntry()" class="px-3 py-2 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-bold hover:bg-rose-200 transition">
           Delete Entry
         </button>
         <div class="flex items-center gap-2">
-          <button onclick="closeModal('edit-entry-modal')" class="px-3.5 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Cancel</button>
-          <button onclick="saveEditedEntry()" class="px-4 py-2 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Save Changes</button>
+          <button type="button" onclick="closeModal('edit-entry-modal')" class="px-3.5 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Cancel</button>
+          <button type="button" onclick="saveEditedEntry()" class="px-4 py-2 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Save Changes</button>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- 1b. Rename Player Modal -->
+  <div id="rename-player-modal" onclick="if (event.target === this) closeModal('rename-player-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-stone-200 dark:border-emerald-800">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-bold text-base">Rename Player</h2>
+        <button type="button" onclick="closeModal('rename-player-modal')" aria-label="Close" class="p-1.5 rounded-lg text-stone-400 hover:text-stone-600">✕</button>
+      </div>
+      <input id="rename-player-input" type="text" maxlength="18" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 font-bold text-base focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeModal('rename-player-modal')" class="px-3.5 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Cancel</button>
+        <button type="button" onclick="saveRenamedPlayer()" class="px-4 py-2 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Save</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 2. Remaining Tile Bag Modal -->
-  <div id="tile-bag-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
-      <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between">
+  <div id="tile-bag-modal" onclick="if (event.target === this) closeModal('tile-bag-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-lg w-full max-h-[88dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
+      <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2">
         <div>
           <h2 class="font-bold text-lg flex items-center gap-2">
             <span>Remaining Tile Bag</span>
             <span id="modal-tiles-count" class="text-xs font-mono px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200">100 left</span>
           </h2>
-          <p class="text-xs text-stone-500 dark:text-stone-400">Auto-tracked from logged words (tap a tile to adjust manually)</p>
+          <p class="text-xs text-stone-500 dark:text-stone-400">Counts letters in logged words — tap + to restore shared board tiles</p>
         </div>
-        <button onclick="closeModal('tile-bag-modal')" class="p-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-500">✕</button>
+        <button type="button" onclick="closeModal('tile-bag-modal')" aria-label="Close" class="p-2 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-500 shrink-0">✕</button>
       </div>
 
       <!-- Vowel / Consonant / High-Value Summary -->
@@ -352,7 +368,7 @@
         </div>
       </div>
 
-      <div id="tile-bag-grid" class="p-4 overflow-y-auto grid grid-cols-5 sm:grid-cols-7 gap-2">
+      <div id="tile-bag-grid" class="p-3 sm:p-4 overflow-y-auto grid grid-cols-4 sm:grid-cols-6 gap-2">
         <!-- Populated by JS -->
       </div>
 
@@ -361,22 +377,22 @@
           <input id="auto-deduct-toggle" type="checkbox" checked onchange="toggleAutoDeduct(this.checked)" class="rounded text-emerald-700 focus:ring-emerald-600" />
           <span>Auto-deduct played words</span>
         </label>
-        <button onclick="resetManualTileOverrides()" class="text-emerald-700 dark:text-emerald-300 font-semibold hover:underline">Reset Bag</button>
+        <button type="button" onclick="resetManualTileOverrides()" class="text-emerald-700 dark:text-emerald-300 font-semibold hover:underline">Reset Overrides</button>
       </div>
     </div>
   </div>
 
   <!-- 3. End-Game Rack Deduction & Winner Modal -->
-  <div id="end-game-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
-      <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between bg-[#1e3a2f] text-white rounded-t-2xl">
+  <div id="end-game-modal" onclick="if (event.target === this) closeModal('end-game-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-lg w-full max-h-[92dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
+      <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-[#1e3a2f] text-white rounded-t-2xl">
         <div>
           <h2 class="font-extrabold text-base sm:text-lg flex items-center gap-2">
-            <span>🏁 End Game & Tally Remaining Tiles</span>
+            <span>🏁 End Game & Tally Tiles</span>
           </h2>
-          <p class="text-xs text-emerald-200/85">Unplayed tile points subtract from stuck players & add to whoever went out</p>
+          <p class="text-xs text-emerald-200/85">Unplayed tiles subtract from stuck players & add to whoever went out</p>
         </div>
-        <button onclick="closeModal('end-game-modal')" class="p-1.5 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100">✕</button>
+        <button type="button" onclick="closeModal('end-game-modal')" aria-label="Close" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 shrink-0">✕</button>
       </div>
 
       <div id="end-game-body" class="p-4 overflow-y-auto space-y-4">
@@ -394,20 +410,25 @@
       </div>
 
       <div class="p-3.5 border-t border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-stone-50 dark:bg-felt-cardDark rounded-b-2xl">
-        <button onclick="closeModal('end-game-modal')" class="px-4 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Close</button>
-        <button id="apply-endgame-btn" onclick="calculateAndApplyEndGame()" class="px-4 py-2.5 rounded-xl bg-[#1e3a2f] hover:bg-emerald-800 text-amber-300 text-xs sm:text-sm font-extrabold shadow-md transition">
-          Apply Adjustments & Finish Game
-        </button>
+        <button type="button" onclick="closeModal('end-game-modal')" class="px-4 py-2.5 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Close</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="post-endgame-new-btn" onclick="startNewGameFromEndModal()" class="hidden px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs sm:text-sm font-extrabold shadow-md transition">
+            Start New Game
+          </button>
+          <button type="button" id="apply-endgame-btn" onclick="calculateAndApplyEndGame()" class="px-4 py-2.5 rounded-xl bg-[#1e3a2f] hover:bg-emerald-800 text-amber-300 text-xs sm:text-sm font-extrabold shadow-md transition">
+            Apply & Finish Game
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- 4. Game Options, Players & History Modal -->
-  <div id="game-menu-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-md w-full max-h-[88vh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
+  <div id="game-menu-modal" onclick="if (event.target === this) closeModal('game-menu-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-md w-full max-h-[88dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
       <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between">
         <h2 class="font-bold text-lg">Game & Players</h2>
-        <button onclick="closeModal('game-menu-modal')" class="p-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-500">✕</button>
+        <button type="button" onclick="closeModal('game-menu-modal')" aria-label="Close" class="p-2 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-500">✕</button>
       </div>
 
       <div class="p-4 overflow-y-auto space-y-5">
@@ -415,7 +436,7 @@
         <div>
           <div class="flex items-center justify-between mb-2">
             <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Players (2–4)</h3>
-            <button onclick="addPlayer()" class="text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:underline">+ Add Player</button>
+            <button type="button" onclick="addPlayer()" class="text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:underline">+ Add Player</button>
           </div>
           <div id="manage-players-list" class="space-y-2">
             <!-- Populated by JS -->
@@ -424,17 +445,20 @@
 
         <!-- Quick Actions -->
         <div class="grid grid-cols-2 gap-2">
-          <button onclick="startNewGameConfirm()" class="p-3 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 dark:hover:bg-amber-900/60 text-amber-950 dark:text-amber-200 font-bold text-xs text-center border border-amber-300/70 dark:border-amber-700/60 transition">
+          <button type="button" onclick="startNewGameConfirm()" class="p-3 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 dark:hover:bg-amber-900/60 text-amber-950 dark:text-amber-200 font-bold text-xs text-center border border-amber-300/70 dark:border-amber-700/60 transition">
             New Game (Same Players)
           </button>
-          <button onclick="exportScoreSheet()" class="p-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:hover:bg-emerald-900/60 text-emerald-950 dark:text-emerald-200 font-bold text-xs text-center border border-emerald-300/70 dark:border-emerald-700/60 transition">
+          <button type="button" onclick="exportScoreSheet()" class="p-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:hover:bg-emerald-900/60 text-emerald-950 dark:text-emerald-200 font-bold text-xs text-center border border-emerald-300/70 dark:border-emerald-700/60 transition">
             Copy / Export Summary
           </button>
         </div>
 
         <!-- Completed Games History -->
         <div>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-2">Past Games History</h3>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Past Games History</h3>
+            <button type="button" id="clear-history-btn" onclick="clearPastGamesConfirm()" class="hidden text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline">Clear History</button>
+          </div>
           <div id="past-games-list" class="space-y-2 text-xs">
             <!-- Populated by JS -->
           </div>
@@ -444,13 +468,13 @@
   </div>
 
   <!-- Confirmation Modal (Replaces native confirm()) -->
-  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="confirm-modal" onclick="if (event.target === this) closeModal('confirm-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-stone-200 dark:border-emerald-800 text-center">
       <h3 id="confirm-title" class="font-bold text-base mb-1">Start New Game?</h3>
       <p id="confirm-desc" class="text-xs text-stone-500 dark:text-stone-400 mb-4">Current scores will be cleared while keeping your player names.</p>
       <div class="flex items-center justify-center gap-2">
-        <button onclick="closeModal('confirm-modal')" class="flex-1 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Cancel</button>
-        <button id="confirm-action-btn" class="flex-1 py-2 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Confirm</button>
+        <button type="button" onclick="closeModal('confirm-modal')" class="flex-1 py-2.5 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Cancel</button>
+        <button type="button" id="confirm-action-btn" class="flex-1 py-2.5 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Confirm</button>
       </div>
     </div>
   </div>
@@ -504,8 +528,10 @@
       racks: {} // { [playerId]: { letters: ['Q', 'Z'], manualPts: '' } }
     };
 
-    // Ephemeral state for editing an existing entry
+    // Ephemeral state for editing an existing entry or renaming a player
     let editingTarget = { playerId: null, entryId: null };
+    let renamingPlayerId = null;
+    let dictCheckSeq = 0;
 
     function loadState() {
       try {
@@ -634,6 +660,15 @@
       }, 2400);
     }
 
+    const MODAL_IDS = [
+      'confirm-modal',
+      'rename-player-modal',
+      'edit-entry-modal',
+      'tile-bag-modal',
+      'end-game-modal',
+      'game-menu-modal'
+    ];
+
     function openModal(id) {
       document.getElementById(id).classList.remove('hidden');
     }
@@ -642,11 +677,27 @@
       document.getElementById(id).classList.add('hidden');
     }
 
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        for (const id of MODAL_IDS) {
+          const el = document.getElementById(id);
+          if (el && !el.classList.contains('hidden')) {
+            closeModal(id);
+            break;
+          }
+        }
+      }
+    });
+
     /* ==========================================================================
-       5. SCOREBOARD RENDERING (MATCHING USER SKETCH + RICH POLISH)
+       5. SCOREBOARD RENDERING
        ========================================================================== */
     function getPlayerTotal(player) {
       return player.entries.reduce((sum, item) => sum + (Number(item.points) || 0), 0);
+    }
+
+    function getPlayerWordCount(player) {
+      return player.entries.filter(e => !e.isEndAdjustment && !e.isPass && e.word !== 'PASS').length;
     }
 
     function renderAll() {
@@ -654,22 +705,32 @@
       renderPlayerSelector();
       updateRemainingTileBadge();
       document.getElementById('undo-btn').disabled = state.turnHistory.length === 0;
+      const addPlayerBtn = document.getElementById('add-player-inline-btn');
+      if (addPlayerBtn) {
+        addPlayerBtn.classList.toggle('hidden', state.players.length >= 4);
+      }
       saveState();
     }
 
     function renderScoreboard() {
       const grid = document.getElementById('scoreboard-grid');
       const count = state.players.length;
-      // Keep 2 columns side-by-side on phones, expand to 3 or 4 on larger screens or compact mobile
-      grid.className = count <= 2
-        ? 'grid grid-cols-2 gap-2.5 sm:gap-4 flex-1'
-        : count === 3
-          ? 'grid grid-cols-3 gap-1.5 sm:gap-3 flex-1'
-          : 'grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 flex-1';
+      const isCompactThree = count === 3;
 
-      // Determine leader
+      // Keep 2 columns side-by-side on phones, compact 3-col for 3 players, 2x2 on mobile for 4 players
+      grid.className = count <= 2
+        ? 'grid grid-cols-2 gap-2.5 sm:gap-4 flex-1 min-h-0'
+        : count === 3
+          ? 'grid grid-cols-3 gap-1.5 sm:gap-3 flex-1 min-h-0'
+          : 'grid grid-cols-2 grid-rows-2 sm:grid-cols-4 sm:grid-rows-1 gap-2 sm:gap-3 flex-1 min-h-0';
+
+      // Determine leader & lead margin
       const totals = state.players.map(getPlayerTotal);
-      const maxScore = Math.max(...totals);
+      const sortedTotals = [...totals].sort((a, b) => b - a);
+      const maxScore = sortedTotals[0] ?? 0;
+      const secondScore = sortedTotals[1] ?? 0;
+      const leadMargin = maxScore - secondScore;
+      const leaderCount = totals.filter(t => t === maxScore).length;
       const hasLeader = maxScore > 0;
 
       // Update top turn pill
@@ -678,8 +739,10 @@
 
       grid.innerHTML = state.players.map((player, idx) => {
         const total = totals[idx];
+        const wordCount = getPlayerWordCount(player);
         const isTurn = idx === state.activePlayerIndex;
         const isLeading = hasLeader && total === maxScore;
+        const isSoloLeader = isLeading && leaderCount === 1 && leadMargin > 0;
 
         const rowsHtml = player.entries.length === 0
           ? `<div class="h-full flex flex-col items-center justify-center text-center p-4 text-stone-400 dark:text-stone-500">
@@ -688,6 +751,7 @@
           : player.entries.map((entry, rowIdx) => {
               const isBingo = Boolean(entry.bingo);
               const isEndAdjustment = Boolean(entry.isEndAdjustment);
+              const isPass = Boolean(entry.isPass) || (!isEndAdjustment && entry.word === 'PASS' && entry.points === 0);
 
               let rowBgClass = 'border-b border-stone-200/80 dark:border-emerald-900/60 hover:bg-stone-50 dark:hover:bg-emerald-900/40';
               if (isBingo) {
@@ -698,33 +762,40 @@
                   : 'bg-rose-50/80 dark:bg-rose-950/40 border-l-4 border-l-rose-500 border-b border-rose-200 dark:border-rose-800';
               }
 
+              const rowPadding = isCompactThree ? 'px-2 sm:px-3 py-2' : 'px-2.5 sm:px-3.5 py-2';
+              const bingoBadge = isCompactThree
+                ? '<span class="text-[9px] font-extrabold px-1 py-0.5 rounded bg-amber-400 text-stone-950 shadow-sm shrink-0">★50</span>'
+                : '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-amber-400 text-stone-950 shadow-sm shrink-0 tracking-tight"><span class="sm:hidden">★ +50</span><span class="hidden sm:inline">★ BINGO +50</span></span>';
+
               return `
                 <div
                   onclick="openEditEntryModal('${player.id}', '${entry.id}')"
                   title="Tap to edit or delete"
-                  class="grid grid-cols-[1fr_auto] items-center px-2.5 sm:px-3.5 py-2 cursor-pointer transition group ${rowBgClass}"
+                  class="grid grid-cols-[1fr_auto] items-center ${rowPadding} cursor-pointer transition group ${rowBgClass}"
                 >
-                  <div class="flex items-center gap-1.5 min-w-0 pr-2">
-                    <span class="text-[10px] font-mono text-stone-400 dark:text-stone-500 w-4 shrink-0">${rowIdx + 1}.</span>
-                    <span class="font-bold tracking-wide uppercase text-xs sm:text-sm truncate ${
+                  <div class="flex items-center gap-1 min-w-0 pr-1.5">
+                    <span class="text-[10px] font-mono text-stone-400 dark:text-stone-500 ${isCompactThree ? 'w-3.5' : 'w-4'} shrink-0">${rowIdx + 1}.</span>
+                    <span class="font-bold tracking-wide uppercase ${isCompactThree ? 'text-[11px] sm:text-sm' : 'text-xs sm:text-sm'} truncate ${
                       isBingo
                         ? 'text-amber-950 dark:text-amber-100 font-extrabold'
-                        : entry.points === 0 && !isEndAdjustment
+                        : isPass
                           ? 'text-stone-400 italic font-medium'
                           : 'text-stone-800 dark:text-stone-100'
                     }">
                       ${escapeHtml(entry.word)}
                     </span>
-                    ${isBingo ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-amber-400 text-stone-950 shadow-2xs shrink-0 tracking-tight">★ BINGO +50</span>' : ''}
+                    ${isBingo ? bingoBadge : ''}
                   </div>
-                  <div class="font-mono text-xs sm:text-sm text-right ${
+                  <div class="font-mono ${isCompactThree ? 'text-xs sm:text-sm' : 'text-xs sm:text-sm'} text-right ${
                     isBingo
                       ? 'font-extrabold text-amber-800 dark:text-amber-300'
                       : entry.points < 0
                         ? 'font-bold text-rose-600 dark:text-rose-400'
                         : isEndAdjustment && entry.points > 0
                           ? 'font-bold text-emerald-700 dark:text-emerald-300'
-                          : 'font-bold text-emerald-900 dark:text-emerald-200'
+                          : isPass
+                            ? 'font-semibold text-stone-400'
+                            : 'font-bold text-emerald-900 dark:text-emerald-200'
                   }">
                     ${entry.points > 0 && isEndAdjustment ? '+' + entry.points : entry.points}
                   </div>
@@ -733,45 +804,51 @@
             }).join('');
 
         return `
-          <div class="flex flex-col rounded-2xl bg-white dark:bg-felt-cardDark shadow-md border-2 transition-all overflow-hidden ${isTurn ? 'border-amber-400 dark:border-amber-400 ring-2 ring-amber-400/25' : 'border-stone-200/90 dark:border-emerald-800/80'}">
+          <div class="flex flex-col min-h-0 h-full rounded-2xl bg-white dark:bg-felt-cardDark shadow-md border-2 transition-all overflow-hidden ${isTurn ? 'border-amber-400 dark:border-amber-400 ring-2 ring-amber-400/25' : 'border-stone-200/90 dark:border-emerald-800/80'}">
             
-            <!-- Player Header (Click to set active turn, tap name to edit) -->
+            <!-- Player Header (Tap anywhere to set active turn; tap pencil to rename) -->
             <div
               onclick="selectActivePlayer(${idx})"
-              class="px-3 py-2.5 cursor-pointer select-none border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-1 ${isTurn ? 'bg-amber-50/90 dark:bg-emerald-900/70' : 'bg-stone-50/80 dark:bg-stone-900/40'}"
+              class="shrink-0 ${isCompactThree ? 'px-2 py-2' : 'px-3 py-2.5'} cursor-pointer select-none border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-1 ${isTurn ? 'bg-amber-50/90 dark:bg-emerald-900/70' : 'bg-stone-50/80 dark:bg-stone-900/40'}"
             >
-              <div class="flex items-center gap-1.5 min-w-0">
-                ${isLeading ? '<span title="Current Leader" class="text-sm shrink-0">👑</span>' : ''}
-                <span
-                  contenteditable="true"
-                  spellcheck="false"
-                  onclick="event.stopPropagation()"
-                  onblur="renamePlayer('${player.id}', this.textContent)"
-                  onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
-                  class="font-extrabold text-sm sm:text-base text-stone-900 dark:text-stone-100 truncate outline-none focus:bg-white dark:focus:bg-stone-800 focus:px-1.5 rounded"
-                  title="Tap name to edit"
-                >${escapeHtml(player.name)}</span>
+              <div class="flex items-center gap-1 min-w-0">
+                ${isLeading ? `<span title="${isSoloLeader ? `Leading by ${leadMargin}` : 'Tied for lead'}" class="text-xs sm:text-sm shrink-0">👑</span>` : ''}
+                <span class="font-extrabold ${isCompactThree ? 'text-xs sm:text-base' : 'text-sm sm:text-base'} text-stone-900 dark:text-stone-100 truncate">
+                  ${escapeHtml(player.name)}
+                </span>
+                <button
+                  type="button"
+                  onclick="event.stopPropagation(); openRenamePlayerModal('${player.id}')"
+                  title="Rename ${escapeHtml(player.name)}"
+                  aria-label="Rename ${escapeHtml(player.name)}"
+                  class="p-1 rounded text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 shrink-0 transition"
+                >
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 13l6.586-6.586a2 2 0 112.828 2.828L11.828 15.828a2 2 0 01-.828.497L7 17l.675-4a2 2 0 01.497-.828z"/></svg>
+                </button>
               </div>
               <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md shrink-0 ${isTurn ? 'bg-amber-400 text-stone-950' : 'text-stone-400 dark:text-stone-500'}">
-                ${isTurn ? 'Turn' : `${player.entries.length}w`}
+                ${isTurn ? 'Turn' : `${wordCount}w`}
               </span>
             </div>
 
-            <!-- Column Sub-headers matching sketch: Word | Point Value -->
-            <div class="grid grid-cols-[1fr_auto] px-2.5 sm:px-3.5 py-1.5 bg-stone-100/80 dark:bg-stone-900/60 border-b border-stone-200 dark:border-emerald-800/80 text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            <!-- Column Sub-headers: Word | Pts -->
+            <div class="shrink-0 grid grid-cols-[1fr_auto] ${isCompactThree ? 'px-2 sm:px-3' : 'px-2.5 sm:px-3.5'} py-1.5 bg-stone-100/80 dark:bg-stone-900/60 border-b border-stone-200 dark:border-emerald-800/80 text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
               <span>Word</span>
               <span>Pts</span>
             </div>
 
             <!-- Scrollable Word & Point Value Rows -->
-            <div id="player-scroll-${player.id}" class="flex-1 overflow-y-auto score-scroll max-h-[44vh] sm:max-h-[48vh] divide-y divide-stone-100 dark:divide-emerald-900/30">
+            <div id="player-scroll-${player.id}" class="flex-1 min-h-0 overflow-y-auto score-scroll divide-y divide-stone-100 dark:divide-emerald-900/30">
               ${rowsHtml}
             </div>
 
-            <!-- Sticky Total Footer matching sketch -->
-            <div class="px-3 py-2.5 bg-[#1e3a2f] text-white flex items-center justify-between border-t border-emerald-90">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-200">Total</span>
-              <span class="font-mono font-extrabold text-lg sm:text-xl tracking-tight text-amber-300">${total}</span>
+            <!-- Sticky Total Footer -->
+            <div class="shrink-0 ${isCompactThree ? 'px-2 py-2' : 'px-3 py-2.5'} bg-[#1e3a2f] text-white flex items-center justify-between gap-1 border-t border-emerald-900">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-200">Total</span>
+                ${isSoloLeader ? `<span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-800/90 text-amber-300 shrink-0">+${leadMargin}</span>` : ''}
+              </div>
+              <span class="font-mono font-extrabold ${isCompactThree ? 'text-base sm:text-xl' : 'text-lg sm:text-xl'} tracking-tight text-amber-300">${total}</span>
             </div>
           </div>
         `;
@@ -786,10 +863,10 @@
           <button
             type="button"
             onclick="selectActivePlayer(${idx})"
-            class="px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+            class="px-3 py-1 rounded-xl text-xs font-bold border-2 transition whitespace-nowrap ${
               active
-                ? 'bg-[#1e3a2f] text-amber-300 shadow-xs ring-2 ring-amber-400/50'
-                : 'bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-700'
+                ? 'bg-[#1e3a2f] text-amber-300 border-amber-400/80 shadow-sm'
+                : 'bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-transparent hover:bg-stone-300 dark:hover:bg-stone-700'
             }"
           >
             ${escapeHtml(p.name)}
@@ -819,11 +896,15 @@
         hintBar.classList.add('hidden');
       }
 
+      dictCheckSeq++;
       document.getElementById('dict-status-bar').classList.add('hidden');
       document.getElementById('clear-word-btn').classList.toggle('hidden', cleaned.length === 0 && !pointsInputEl.value);
     });
 
     pointsInputEl.addEventListener('input', (e) => {
+      if (e.target.value && Number(e.target.value) < 0) {
+        e.target.value = String(Math.abs(parseInt(e.target.value, 10) || 0));
+      }
       entryDraft.basePoints = e.target.value;
       document.getElementById('clear-word-btn').classList.toggle('hidden', !wordInputEl.value && !e.target.value);
       updateEntryPreviewUI();
@@ -843,10 +924,33 @@
       }
     });
 
+    document.getElementById('edit-word-field').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveEditedEntry();
+      }
+    });
+
+    document.getElementById('edit-points-field').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveEditedEntry();
+      }
+    });
+
+    document.getElementById('rename-player-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveRenamedPlayer();
+      }
+    });
+
     function toggleBingo() {
       entryDraft.bingo = !entryDraft.bingo;
       if (entryDraft.bingo) {
         document.getElementById('bingo-hint-bar').classList.add('hidden');
+      } else if (entryDraft.word.length >= 7) {
+        document.getElementById('bingo-hint-bar').classList.remove('hidden');
       }
       updateEntryPreviewUI();
     }
@@ -855,7 +959,7 @@
       const bingoBtn = document.getElementById('btn-bingo');
       const addBtnLabel = document.getElementById('add-btn-label');
       const rawPts = parseInt(pointsInputEl.value, 10);
-      const hasPts = !isNaN(rawPts);
+      const hasPts = !isNaN(rawPts) && rawPts >= 0;
       const totalTurnPts = (hasPts ? rawPts : 0) + (entryDraft.bingo ? 50 : 0);
 
       bingoBtn.className = entryDraft.bingo
@@ -897,13 +1001,22 @@
 
     function submitTurnScore() {
       const rawWord = wordInputEl.value.trim().toUpperCase();
-      const enteredPts = parseInt(pointsInputEl.value, 10) || 0;
+      const rawPtsStr = pointsInputEl.value.trim();
+      const parsedPts = parseInt(rawPtsStr, 10);
+      const hasEnteredPts = rawPtsStr !== '' && !isNaN(parsedPts);
+      const enteredPts = hasEnteredPts ? Math.max(0, parsedPts) : 0;
       const bingoBonus = entryDraft.bingo ? 50 : 0;
       const totalPoints = enteredPts + bingoBonus;
 
-      if (!rawWord && totalPoints === 0) {
+      if (!rawWord && !hasEnteredPts && !entryDraft.bingo) {
         showToast('Enter a word and point value (or tap Pass)', 'warning');
         wordInputEl.focus();
+        return;
+      }
+
+      if (rawWord && !hasEnteredPts && !entryDraft.bingo) {
+        showToast(`Enter points for "${rawWord}" (or tap Pass)`, 'warning');
+        pointsInputEl.focus();
         return;
       }
 
@@ -941,31 +1054,65 @@
 
     function logPassTurn() {
       const player = state.players[state.activePlayerIndex];
-      const entryId = 'e_' + Date.now();
+      const entryId = 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       player.entries.push({
         id: entryId,
         word: 'PASS',
         basePoints: 0,
         points: 0,
         bingo: false,
+        isPass: true,
         usedLetters: []
       });
       state.turnHistory.push({ playerId: player.id, entryId });
       state.activePlayerIndex = (state.activePlayerIndex + 1) % state.players.length;
       resetEntryForm();
       renderAll();
+
+      const scroller = document.getElementById(`player-scroll-${player.id}`);
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+
       showToast(`${player.name} passed (0 pts)`);
     }
 
     function undoLastTurn() {
-      if (state.turnHistory.length === 0) return;
-      const last = state.turnHistory.pop();
-      const pIdx = state.players.findIndex(p => p.id === last.playerId);
-      if (pIdx !== -1) {
-        const player = state.players[pIdx];
-        player.entries = player.entries.filter(e => e.id !== last.entryId);
-        state.activePlayerIndex = pIdx;
-        showToast(`Undid last turn for ${player.name}`);
+      while (state.turnHistory.length > 0) {
+        const last = state.turnHistory.pop();
+
+        // Support undoing an entire End-Game adjustment batch
+        if (last.type === 'endgame') {
+          let removedAny = false;
+          (last.entries || []).forEach(({ playerId, entryId }) => {
+            const p = state.players.find(pl => pl.id === playerId);
+            if (p) {
+              const before = p.entries.length;
+              p.entries = p.entries.filter(e => e.id !== entryId);
+              if (p.entries.length !== before) removedAny = true;
+            }
+          });
+          if (last.pastGameId) {
+            state.pastGames = state.pastGames.filter(g => g.id !== last.pastGameId);
+          }
+          if (removedAny || last.pastGameId) {
+            showToast('Undid end-game adjustments');
+            renderAll();
+            return;
+          }
+          continue;
+        }
+
+        const pIdx = state.players.findIndex(p => p.id === last.playerId);
+        if (pIdx !== -1) {
+          const player = state.players[pIdx];
+          const before = player.entries.length;
+          player.entries = player.entries.filter(e => e.id !== last.entryId);
+          if (player.entries.length !== before) {
+            state.activePlayerIndex = pIdx;
+            showToast(`Undid last turn for ${player.name}`);
+            renderAll();
+            return;
+          }
+        }
       }
       renderAll();
     }
@@ -978,6 +1125,7 @@
 
       editingTarget = { playerId, entryId };
       const isBingo = Boolean(entry.bingo);
+      const isEndAdjustment = Boolean(entry.isEndAdjustment);
       const basePts = entry.basePoints !== undefined
         ? entry.basePoints
         : (isBingo ? entry.points - 50 : entry.points);
@@ -985,6 +1133,7 @@
       document.getElementById('edit-word-field').value = entry.word;
       document.getElementById('edit-points-field').value = basePts;
       document.getElementById('edit-bingo-field').checked = isBingo;
+      document.getElementById('edit-bingo-row').classList.toggle('hidden', isEndAdjustment);
       openModal('edit-entry-modal');
     }
 
@@ -995,14 +1144,19 @@
       if (!entry) return;
 
       const updatedWord = document.getElementById('edit-word-field').value.trim().toUpperCase() || 'WORD';
-      const updatedBasePoints = parseInt(document.getElementById('edit-points-field').value, 10) || 0;
-      const updatedBingo = document.getElementById('edit-bingo-field').checked;
+      const parsedBase = parseInt(document.getElementById('edit-points-field').value, 10);
+      const updatedBasePoints = isNaN(parsedBase) ? 0 : (entry.isEndAdjustment ? parsedBase : Math.max(0, parsedBase));
+      const updatedBingo = entry.isEndAdjustment ? false : document.getElementById('edit-bingo-field').checked;
+      const isPassRow = !entry.isEndAdjustment && updatedWord === 'PASS' && updatedBasePoints === 0 && !updatedBingo;
 
       entry.word = updatedWord;
       entry.basePoints = updatedBasePoints;
       entry.bingo = updatedBingo;
+      entry.isPass = isPassRow;
       entry.points = updatedBasePoints + (updatedBingo ? 50 : 0);
-      entry.usedLetters = updatedWord.replace(/[^A-Z?]/g, '').split('');
+      entry.usedLetters = (entry.isEndAdjustment || isPassRow)
+        ? []
+        : updatedWord.replace(/[^A-Z?]/g, '').split('');
 
       closeModal('edit-entry-modal');
       renderAll();
@@ -1018,6 +1172,27 @@
       closeModal('edit-entry-modal');
       renderAll();
       showToast('Entry removed');
+    }
+
+    function openRenamePlayerModal(playerId) {
+      const player = state.players.find(p => p.id === playerId);
+      if (!player) return;
+      renamingPlayerId = playerId;
+      const input = document.getElementById('rename-player-input');
+      input.value = player.name;
+      openModal('rename-player-modal');
+      setTimeout(() => {
+        input.focus();
+        input.select();
+      }, 30);
+    }
+
+    function saveRenamedPlayer() {
+      if (!renamingPlayerId) return;
+      const val = document.getElementById('rename-player-input').value;
+      renamePlayer(renamingPlayerId, val);
+      renamingPlayerId = null;
+      closeModal('rename-player-modal');
     }
 
     function renamePlayer(playerId, rawName) {
@@ -1054,6 +1229,7 @@
         return;
       }
       state.players = state.players.filter(p => p.id !== playerId);
+      state.turnHistory = state.turnHistory.filter(h => h.playerId !== playerId);
       if (state.activePlayerIndex >= state.players.length) {
         state.activePlayerIndex = 0;
       }
@@ -1070,23 +1246,45 @@
     }
 
     /* ==========================================================================
-       8. DICTIONARY CHECKER (ONLINE API + GRACEFUL FALLBACK)
+       8. DICTIONARY CHECKER (ONLINE GENERAL ENGLISH API + GRACEFUL FALLBACK)
        ========================================================================== */
     async function verifyWordDictionary() {
-      const word = wordInputEl.value.trim().toLowerCase().replace(/[^a-z]/g, '');
+      const raw = wordInputEl.value.trim().toUpperCase();
       const statusBar = document.getElementById('dict-status-bar');
 
-      if (!word) {
+      if (!raw) {
         showToast('Type a word first to check it', 'warning');
         return;
       }
 
+      if (raw.includes('?')) {
+        statusBar.classList.remove('hidden');
+        statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700';
+        statusBar.innerHTML = `
+          <div>
+            <span class="font-bold">Blank tile (?):</span> Replace <strong>?</strong> with the letter it represents to verify spelling.
+          </div>
+          <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
+        `;
+        return;
+      }
+
+      const word = raw.toLowerCase().replace(/[^a-z]/g, '');
+      if (!word) {
+        showToast('Type letters A–Z to check', 'warning');
+        return;
+      }
+
+      const reqId = ++dictCheckSeq;
+
       statusBar.classList.remove('hidden');
       statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300';
-      statusBar.innerHTML = `<span>Checking <strong>${word.toUpperCase()}</strong> in dictionary...</span>`;
+      statusBar.innerHTML = `<span>Checking <strong>${escapeHtml(word.toUpperCase())}</strong> in English dictionary...</span>`;
 
       try {
         const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+        if (reqId !== dictCheckSeq) return; // User edited the word while request was in flight
+
         if (res.ok) {
           const data = await res.json();
           const def = data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition || 'Valid English word.';
@@ -1095,24 +1293,25 @@
             <div class="truncate">
               <span class="font-extrabold">✓ VALID:</span> <span class="italic">${escapeHtml(def)}</span>
             </div>
-            <button onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100">✕</button>
+            <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
           `;
         } else {
           statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-rose-100 dark:bg-rose-950/80 text-rose-900 dark:text-rose-200 border border-rose-300 dark:border-rose-700';
           statusBar.innerHTML = `
             <div>
-              <span class="font-extrabold">✕ NOT FOUND:</span> "${word.toUpperCase()}" was not found in standard dictionary.
+              <span class="font-extrabold">✕ NOT FOUND:</span> "${escapeHtml(word.toUpperCase())}" isn't in standard English dictionary (some valid Scrabble words like QI/ZA may still be legal).
             </div>
-            <button onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100">✕</button>
+            <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
           `;
         }
       } catch (err) {
+        if (reqId !== dictCheckSeq) return;
         statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700';
         statusBar.innerHTML = `
           <div>
-            <span class="font-bold">Offline Mode:</span> Connect to internet to verify "${word.toUpperCase()}".
+            <span class="font-bold">Offline Mode:</span> Connect to internet to verify "${escapeHtml(word.toUpperCase())}".
           </div>
-          <button onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100">✕</button>
+          <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
         `;
       }
     }
@@ -1126,7 +1325,7 @@
       if (state.autoDeductTiles) {
         state.players.forEach(player => {
           player.entries.forEach(entry => {
-            if (entry.isEndAdjustment) return;
+            if (entry.isEndAdjustment || entry.isPass) return;
             const letters = entry.usedLetters || [];
             letters.forEach(ch => {
               if (remaining[ch] !== undefined) {
@@ -1178,17 +1377,17 @@
 
         const depleted = count === 0;
         return `
-          <div class="flex flex-col items-center p-1.5 rounded-xl border ${depleted ? 'opacity-40 border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-900' : 'border-amber-300/70 dark:border-emerald-800 bg-amber-50/50 dark:bg-stone-900/60'}">
-            <div class="w-8 h-8 rounded-lg scrabble-tile flex items-center justify-center relative font-extrabold text-sm">
+          <div class="flex flex-col items-center p-2 rounded-xl border ${depleted ? 'opacity-45 border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-900' : 'border-amber-300/70 dark:border-emerald-800 bg-amber-50/50 dark:bg-stone-900/60'}">
+            <div class="w-9 h-9 rounded-lg scrabble-tile flex items-center justify-center relative font-extrabold text-sm">
               <span>${ch}</span>
               <span class="text-[8px] font-bold absolute bottom-0.5 right-1">${LETTER_POINTS[ch]}</span>
             </div>
             <div class="mt-1.5 flex items-center gap-1">
-              <button onclick="adjustTileBag('${ch}', -1)" class="w-5 h-5 rounded bg-stone-200 dark:bg-stone-800 text-xs font-bold hover:bg-stone-300">-</button>
-              <span class="font-mono font-bold text-xs w-4 text-center">${count}</span>
-              <button onclick="adjustTileBag('${ch}', 1)" class="w-5 h-5 rounded bg-stone-200 dark:bg-stone-800 text-xs font-bold hover:bg-stone-300">+</button>
+              <button type="button" onclick="adjustTileBag('${ch}', -1)" ${count <= 0 ? 'disabled' : ''} aria-label="Decrease ${ch}" class="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 text-sm font-bold hover:bg-stone-300 dark:hover:bg-stone-700 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center">−</button>
+              <span class="font-mono font-bold text-xs w-5 text-center">${count}</span>
+              <button type="button" onclick="adjustTileBag('${ch}', 1)" ${count >= max ? 'disabled' : ''} aria-label="Increase ${ch}" class="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 text-sm font-bold hover:bg-stone-300 dark:hover:bg-stone-700 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center">+</button>
             </div>
-            <span class="text-[9px] text-stone-400">of ${max}</span>
+            <span class="text-[10px] text-stone-400 mt-0.5">of ${max}</span>
           </div>
         `;
       }).join('');
@@ -1200,8 +1399,34 @@
       updateRemainingTileBadge();
     }
 
+    function computeAutoDeductedCount(ch) {
+      let count = STANDARD_TILE_COUNTS[ch] ?? 0;
+      if (!state.autoDeductTiles) return count;
+      state.players.forEach(player => {
+        player.entries.forEach(entry => {
+          if (entry.isEndAdjustment || entry.isPass) return;
+          (entry.usedLetters || []).forEach(letter => {
+            if (letter === ch) count = Math.max(0, count - 1);
+          });
+        });
+      });
+      return count;
+    }
+
     function adjustTileBag(ch, delta) {
-      state.manualBagAdjustments[ch] = (state.manualBagAdjustments[ch] || 0) + delta;
+      const max = STANDARD_TILE_COUNTS[ch];
+      if (max === undefined) return;
+      const baseCount = computeAutoDeductedCount(ch);
+      const currentDisplayed = computeRemainingTiles()[ch];
+      const nextDisplayed = Math.max(0, Math.min(max, currentDisplayed + delta));
+      if (nextDisplayed === currentDisplayed) return;
+
+      const exactAdjustment = nextDisplayed - baseCount;
+      if (exactAdjustment === 0) {
+        delete state.manualBagAdjustments[ch];
+      } else {
+        state.manualBagAdjustments[ch] = exactAdjustment;
+      }
       saveState();
       renderTileBagGrid();
     }
@@ -1222,11 +1447,42 @@
     /* ==========================================================================
        10. END-GAME RACK DEDUCTION & WINNER CELEBRATION
        ========================================================================== */
+    function hasEndGameAdjustments() {
+      return state.players.some(p => p.entries.some(e => e.isEndAdjustment));
+    }
+
+    function clearExistingEndGameAdjustments() {
+      // Remove any existing end-game adjustment rows & matching undo batch
+      const removedIds = new Set();
+      state.players.forEach(p => {
+        p.entries.forEach(e => {
+          if (e.isEndAdjustment) removedIds.add(e.id);
+        });
+        p.entries = p.entries.filter(e => !e.isEndAdjustment);
+      });
+      // If the latest turnHistory item was an endgame batch referencing those rows, remove it and its pastGames record
+      state.turnHistory = state.turnHistory.filter(h => {
+        if (h.type === 'endgame') {
+          if (h.pastGameId) {
+            state.pastGames = state.pastGames.filter(g => g.id !== h.pastGameId);
+          }
+          return false;
+        }
+        return !removedIds.has(h.entryId);
+      });
+      renderAll();
+      openEndGameModal();
+      showToast('Previous end-game adjustments cleared');
+    }
+
     function openEndGameModal() {
       const results = document.getElementById('end-game-results');
       results.classList.add('hidden');
-      document.getElementById('apply-endgame-btn').classList.remove('hidden');
-      document.getElementById('end-game-live-preview').classList.remove('hidden');
+      document.getElementById('post-endgame-new-btn').classList.add('hidden');
+
+      const alreadyApplied = hasEndGameAdjustments();
+      document.getElementById('apply-endgame-btn').classList.toggle('hidden', alreadyApplied);
+      document.getElementById('end-game-live-preview').classList.toggle('hidden', alreadyApplied);
 
       // Default finisher to the player whose turn just ended (previous player) or first player
       const prevIdx = (state.activePlayerIndex - 1 + state.players.length) % state.players.length;
@@ -1263,6 +1519,14 @@
       renderEndGameWizard();
     }
 
+    function removeRackLetter(playerId, index) {
+      const rack = endGameState.racks[playerId];
+      if (!rack) return;
+      rack.letters.splice(index, 1);
+      rack.manualPts = '';
+      renderEndGameWizard();
+    }
+
     function clearRackLetters(playerId) {
       if (!endGameState.racks[playerId]) return;
       endGameState.racks[playerId] = { letters: [], manualPts: '' };
@@ -1270,8 +1534,23 @@
     }
 
     function updateManualRackPoints(playerId, val) {
-      if (!endGameState.racks[playerId]) return;
-      endGameState.racks[playerId].manualPts = val;
+      const rack = endGameState.racks[playerId];
+      if (!rack) return;
+      const cleaned = val === '' ? '' : String(Math.max(0, parseInt(val, 10) || 0));
+      rack.manualPts = cleaned;
+      if (cleaned !== '' && rack.letters.length > 0) {
+        rack.letters = [];
+        const trayEl = document.getElementById(`endgame-tray-${playerId}`);
+        if (trayEl) {
+          trayEl.innerHTML = '<span class="text-[11px] text-stone-400 italic">Using manual point override above</span>';
+        }
+        const clearBtn = document.getElementById(`endgame-clear-${playerId}`);
+        if (clearBtn) clearBtn.classList.add('hidden');
+      }
+      const badgeEl = document.getElementById(`endgame-penalty-${playerId}`);
+      if (badgeEl) {
+        badgeEl.textContent = `(-${getPlayerRackPenalty(playerId)} pts)`;
+      }
       updateEndGameLivePreview();
     }
 
@@ -1286,6 +1565,30 @@
 
     function renderEndGameWizard() {
       const body = document.getElementById('end-game-body');
+
+      if (hasEndGameAdjustments()) {
+        body.innerHTML = `
+          <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-center space-y-3">
+            <div class="text-2xl">🏁</div>
+            <div class="font-bold text-sm text-amber-950 dark:text-amber-100">
+              End-game adjustments have already been applied.
+            </div>
+            <p class="text-xs text-stone-600 dark:text-stone-300">
+              To avoid double-counting remaining tiles, clear the previous adjustments first or start a new game.
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button type="button" onclick="clearExistingEndGameAdjustments()" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950 dark:hover:bg-rose-900 text-rose-700 dark:text-rose-200 text-xs font-bold transition">
+                Clear & Recalculate
+              </button>
+              <button type="button" onclick="startNewGameFromEndModal()" class="px-3.5 py-2 rounded-xl bg-[#1e3a2f] hover:bg-emerald-800 text-amber-300 text-xs font-extrabold transition">
+                Start New Game
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
       const alphabet = Object.keys(LETTER_POINTS);
 
       const step1Html = `
@@ -1300,9 +1603,9 @@
                 <button
                   type="button"
                   onclick="setWentOutPlayer('${p.id}')"
-                  class="px-3 py-2 rounded-xl text-xs font-extrabold border text-left transition flex items-center justify-between ${
+                  class="px-3 py-2.5 rounded-xl text-xs font-extrabold border text-left transition flex items-center justify-between ${
                     selected
-                      ? 'bg-[#1e3a2f] text-amber-300 border-emerald-700 ring-2 ring-amber-400/50 shadow-xs'
+                      ? 'bg-[#1e3a2f] text-amber-300 border-emerald-700 ring-2 ring-amber-400/50 shadow-sm'
                       : 'bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-300 dark:border-emerald-800 hover:bg-stone-200 dark:hover:bg-stone-800'
                   }"
                 >
@@ -1314,7 +1617,7 @@
             <button
               type="button"
               onclick="setWentOutPlayer('NONE')"
-              class="px-3 py-2 rounded-xl text-xs font-bold border text-left transition flex items-center justify-between ${
+              class="px-3 py-2.5 rounded-xl text-xs font-bold border text-left transition flex items-center justify-between ${
                 endGameState.wentOutPlayerId === 'NONE'
                   ? 'bg-stone-800 text-amber-300 border-stone-600 ring-2 ring-amber-400/40'
                   : 'bg-stone-100 dark:bg-stone-900 text-stone-500 dark:text-stone-400 border-stone-300 dark:border-emerald-800'
@@ -1341,11 +1644,11 @@
             return `
               <div class="p-3 rounded-2xl bg-stone-50 dark:bg-stone-900/75 border border-stone-200 dark:border-emerald-800 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
-                  <div>
+                  <div class="min-w-0">
                     <span class="font-extrabold text-sm text-stone-900 dark:text-stone-100">${escapeHtml(p.name)}'s Remaining Tiles</span>
-                    <span class="ml-1.5 text-xs font-mono text-rose-600 dark:text-rose-400 font-bold">(-${currentPenalty} pts)</span>
+                    <span id="endgame-penalty-${p.id}" class="ml-1.5 text-xs font-mono text-rose-600 dark:text-rose-400 font-bold">(-${currentPenalty} pts)</span>
                   </div>
-                  <div class="flex items-center gap-1.5">
+                  <div class="flex items-center gap-1.5 shrink-0">
                     <span class="text-[11px] font-semibold text-stone-500">Or Pts:</span>
                     <input
                       type="number"
@@ -1354,42 +1657,51 @@
                       value="${escapeHtml(rack.manualPts)}"
                       oninput="updateManualRackPoints('${p.id}', this.value)"
                       placeholder="${rack.letters.reduce((s, c) => s + (LETTER_POINTS[c] || 0), 0)}"
-                      class="w-14 px-2 py-1 rounded-lg bg-white dark:bg-stone-800 border border-stone-300 dark:border-emerald-700 font-mono font-bold text-xs text-right"
+                      class="w-16 px-2 py-1 rounded-lg bg-white dark:bg-stone-800 border border-stone-300 dark:border-emerald-700 font-mono font-bold text-base text-right"
                     />
                   </div>
                 </div>
 
-                <!-- Selected Unplayed Rack Tiles Display -->
-                <div class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white dark:bg-stone-950/60 border border-dashed border-stone-300 dark:border-emerald-800 flex items-center justify-between gap-2">
-                  <div class="flex flex-wrap items-center gap-1">
+                <!-- Selected Unplayed Rack Tiles Display (Tap a tile to remove it) -->
+                <div class="min-h-[42px] px-2.5 py-1.5 rounded-xl bg-white dark:bg-stone-950/60 border border-dashed border-stone-300 dark:border-emerald-800 flex items-center justify-between gap-2">
+                  <div id="endgame-tray-${p.id}" class="flex flex-wrap items-center gap-1.5">
                     ${rack.letters.length === 0
                       ? '<span class="text-[11px] text-stone-400 italic">Tap letters below or type total points above</span>'
-                      : rack.letters.map(ch => `
-                          <span class="w-7 h-7 rounded scrabble-tile inline-flex items-center justify-center relative font-extrabold text-xs">
-                            ${ch}
+                      : rack.letters.map((ch, tileIdx) => `
+                          <button
+                            type="button"
+                            onclick="removeRackLetter('${p.id}', ${tileIdx})"
+                            title="Tap to remove ${ch}"
+                            class="w-8 h-8 rounded-md scrabble-tile inline-flex items-center justify-center relative font-extrabold text-xs group"
+                          >
+                            <span>${ch}</span>
                             <span class="text-[7px] font-bold absolute bottom-0.5 right-0.5">${LETTER_POINTS[ch]}</span>
-                          </span>
+                            <span class="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-rose-500 text-white text-[9px] leading-none flex items-center justify-center shadow">×</span>
+                          </button>
                         `).join('')
                     }
                   </div>
-                  ${rack.letters.length > 0 ? `
-                    <button type="button" onclick="clearRackLetters('${p.id}')" class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline shrink-0">
-                      Clear
-                    </button>
-                  ` : ''}
+                  <button
+                    id="endgame-clear-${p.id}"
+                    type="button"
+                    onclick="clearRackLetters('${p.id}')"
+                    class="${rack.letters.length > 0 ? '' : 'hidden'} text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline shrink-0 px-1"
+                  >
+                    Clear
+                  </button>
                 </div>
 
                 <!-- Compact Official Scrabble Tile Quick-Picker -->
-                <div class="flex flex-wrap gap-1">
+                <div class="grid grid-cols-7 sm:grid-cols-9 gap-1.5">
                   ${alphabet.map(ch => `
                     <button
                       type="button"
                       onclick="addRackLetter('${p.id}', '${ch}')"
-                      class="w-7 h-7 rounded-md scrabble-tile flex flex-col items-center justify-center relative text-[11px] font-extrabold"
+                      class="h-9 rounded-lg scrabble-tile flex flex-col items-center justify-center relative text-xs font-extrabold"
                       title="${ch === '?' ? 'Blank Tile (0 pts)' : `${ch} (${LETTER_POINTS[ch]} pts)`}"
                     >
                       <span class="leading-none">${ch}</span>
-                      <span class="text-[7px] font-bold leading-none opacity-80">${LETTER_POINTS[ch]}</span>
+                      <span class="text-[8px] font-bold leading-none opacity-80 mt-0.5">${LETTER_POINTS[ch]}</span>
                     </button>
                   `).join('')}
                 </div>
@@ -1440,21 +1752,30 @@
     }
 
     function calculateAndApplyEndGame() {
+      if (hasEndGameAdjustments()) {
+        showToast('End-game adjustments already applied', 'warning');
+        return;
+      }
+
       const wentOutPlayer = state.players.find(p => p.id === endGameState.wentOutPlayerId);
       let totalUnplayedBonus = 0;
+      const batchEntries = [];
+      const now = Date.now();
 
-      state.players.forEach(player => {
+      state.players.forEach((player, idx) => {
         if (wentOutPlayer && player.id === wentOutPlayer.id) return;
         const rack = endGameState.racks[player.id] || { letters: [], manualPts: '' };
         const penalty = getPlayerRackPenalty(player.id);
 
         if (penalty > 0) {
           totalUnplayedBonus += penalty;
-          const label = rack.letters.length > 0
+          const usingManual = rack.manualPts !== '' && !isNaN(parseInt(rack.manualPts, 10));
+          const label = !usingManual && rack.letters.length > 0
             ? `UNPLAYED RACK (${rack.letters.join('')})`
             : 'UNPLAYED RACK';
+          const entryId = `end_${now}_${idx}_${player.id}`;
           player.entries.push({
-            id: 'end_' + Date.now() + '_' + player.id,
+            id: entryId,
             word: label,
             basePoints: -penalty,
             points: -penalty,
@@ -1462,12 +1783,14 @@
             usedLetters: [],
             isEndAdjustment: true
           });
+          batchEntries.push({ playerId: player.id, entryId });
         }
       });
 
       if (wentOutPlayer && totalUnplayedBonus > 0) {
+        const entryId = `bonus_${now}_${wentOutPlayer.id}`;
         wentOutPlayer.entries.push({
-          id: 'bonus_' + Date.now(),
+          id: entryId,
           word: 'OUT BONUS',
           basePoints: totalUnplayedBonus,
           points: totalUnplayedBonus,
@@ -1475,6 +1798,7 @@
           usedLetters: [],
           isEndAdjustment: true
         });
+        batchEntries.push({ playerId: wentOutPlayer.id, entryId });
       }
 
       // Compute final standings & highlight stats
@@ -1487,45 +1811,82 @@
       state.players.forEach(p => {
         p.entries.forEach(e => {
           if (e.bingo) totalBingos++;
-          if (!e.isEndAdjustment && e.points > bestWord.points) {
+          if (!e.isEndAdjustment && !e.isPass && e.points > bestWord.points) {
             bestWord = { word: e.word, points: e.points, player: p.name };
           }
         });
       });
 
-      // Save to past games archive
+      // Save to past games archive & record reversible Undo batch
+      const pastGameId = 'g_' + now;
       state.pastGames.unshift({
-        id: 'g_' + Date.now(),
+        id: pastGameId,
         date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }),
         standings: standings.map(s => ({ name: s.name, total: s.total })),
         bestWord
       });
       if (state.pastGames.length > 20) state.pastGames.pop();
 
+      state.turnHistory.push({
+        type: 'endgame',
+        entries: batchEntries,
+        pastGameId
+      });
+
       renderAll();
+
+      // Scroll all player columns to bottom so adjustments are immediately visible
+      state.players.forEach(p => {
+        const scroller = document.getElementById(`player-scroll-${p.id}`);
+        if (scroller) scroller.scrollTop = scroller.scrollHeight;
+      });
 
       const results = document.getElementById('end-game-results');
       results.classList.remove('hidden');
       document.getElementById('apply-endgame-btn').classList.add('hidden');
       document.getElementById('end-game-live-preview').classList.add('hidden');
+      document.getElementById('post-endgame-new-btn').classList.remove('hidden');
 
-      const winner = standings[0];
-      const runnerUp = standings[1];
-      const margin = runnerUp ? winner.total - runnerUp.total : 0;
+      const topScore = standings[0].total;
+      const topWinners = standings.filter(s => s.total === topScore);
+      const isTie = topWinners.length > 1;
+      const runnerUp = standings.find(s => s.total < topScore);
+      const margin = runnerUp ? topScore - runnerUp.total : 0;
+
+      const headline = isTie
+        ? `It's a Tie at ${topScore} pts! (${topWinners.map(w => escapeHtml(w.name)).join(' & ')})`
+        : `${escapeHtml(topWinners[0].name)} Wins with ${topScore} pts!`;
+
+      const marginSummary = !isTie && runnerUp ? `Won by <strong>${margin} pts</strong> • ` : '';
 
       results.innerHTML = `
         <div class="text-center space-y-1">
-          <div class="text-3xl">🏆</div>
+          <div class="text-3xl">${isTie ? '🤝' : '🏆'}</div>
           <div class="font-extrabold text-base sm:text-lg text-emerald-950 dark:text-amber-300">
-            ${escapeHtml(winner.name)} Wins with ${winner.total} pts!
+            ${headline}
           </div>
           <div class="text-xs text-stone-700 dark:text-stone-300">
-            ${runnerUp ? `Won by <strong>${margin} pts</strong> • ` : ''}Highest Play: <strong>${escapeHtml(bestWord.word)}</strong> (${bestWord.points} pts) • Bingos: <strong>${totalBingos}</strong>
+            ${marginSummary}Highest Play: <strong>${escapeHtml(bestWord.word)}</strong> (${bestWord.points} pts) • Bingos: <strong>${totalBingos}</strong>
           </div>
         </div>
       `;
 
       triggerConfetti();
+    }
+
+    function startNewGameFromEndModal() {
+      closeModal('end-game-modal');
+      resetCurrentGame();
+    }
+
+    function resetCurrentGame() {
+      state.players.forEach(p => { p.entries = []; });
+      state.activePlayerIndex = 0;
+      state.turnHistory = [];
+      state.manualBagAdjustments = {};
+      resetEntryForm();
+      renderAll();
+      showToast('New game started!', 'success');
     }
 
     /* ==========================================================================
@@ -1544,12 +1905,13 @@
           <span class="text-xs font-mono text-stone-400 w-4">${idx + 1}.</span>
           <input
             type="text"
+            maxlength="18"
             value="${escapeHtml(p.name)}"
             onchange="renamePlayer('${p.id}', this.value)"
-            class="flex-1 px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 text-xs font-bold"
+            class="flex-1 px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 text-base sm:text-sm font-bold"
           />
           ${state.players.length > 2 ? `
-            <button onclick="removePlayer('${p.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-bold">
+            <button type="button" onclick="removePlayer('${p.id}')" class="px-2.5 py-2 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-bold shrink-0">
               Remove
             </button>
           ` : ''}
@@ -1559,23 +1921,43 @@
 
     function renderPastGamesList() {
       const list = document.getElementById('past-games-list');
+      const clearBtn = document.getElementById('clear-history-btn');
       if (!state.pastGames || state.pastGames.length === 0) {
-        list.innerHTML = `<p class="text-stone-400 italic">No finished games saved yet. Tap "End Game" when a match ends to archive it here.</p>`;
+        if (clearBtn) clearBtn.classList.add('hidden');
+        list.innerHTML = `<p class="text-stone-400 italic">No finished games saved yet. Tap "End" when a match finishes to archive it here.</p>`;
         return;
       }
 
-      list.innerHTML = state.pastGames.map(g => `
-        <div class="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-900/60 border border-stone-200 dark:border-emerald-800/70 flex items-center justify-between gap-2">
-          <div>
-            <div class="font-bold text-stone-800 dark:text-stone-100">
-              ${g.standings.map((s, i) => `${i === 0 ? '🏆 ' : ''}${escapeHtml(s.name)}: ${s.total}`).join(' · ')}
-            </div>
-            <div class="text-[11px] text-stone-500">
-              ${g.date} • Best: ${escapeHtml(g.bestWord?.word || '-')} (${g.bestWord?.points || 0})
+      if (clearBtn) clearBtn.classList.remove('hidden');
+      list.innerHTML = state.pastGames.map(g => {
+        const top = g.standings?.[0]?.total;
+        return `
+          <div class="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-900/60 border border-stone-200 dark:border-emerald-800/70 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-stone-800 dark:text-stone-100">
+                ${g.standings.map(s => `${s.total === top ? '🏆 ' : ''}${escapeHtml(s.name)}: ${s.total}`).join(' · ')}
+              </div>
+              <div class="text-[11px] text-stone-500">
+                ${escapeHtml(g.date)} • Best: ${escapeHtml(g.bestWord?.word || '-')} (${g.bestWord?.points || 0})
+              </div>
             </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+    }
+
+    function clearPastGamesConfirm() {
+      closeModal('game-menu-modal');
+      document.getElementById('confirm-title').textContent = 'Clear Game History?';
+      document.getElementById('confirm-desc').textContent = 'This removes all archived past game summaries. Your current game will not be affected.';
+      const btn = document.getElementById('confirm-action-btn');
+      btn.onclick = () => {
+        state.pastGames = [];
+        closeModal('confirm-modal');
+        saveState();
+        showToast('Past game history cleared');
+      };
+      openModal('confirm-modal');
     }
 
     function startNewGameConfirm() {
@@ -1584,14 +1966,8 @@
       document.getElementById('confirm-desc').textContent = 'All words and scores will reset to 0 while keeping your players.';
       const btn = document.getElementById('confirm-action-btn');
       btn.onclick = () => {
-        state.players.forEach(p => { p.entries = []; });
-        state.activePlayerIndex = 0;
-        state.turnHistory = [];
-        state.manualBagAdjustments = {};
-        resetEntryForm();
         closeModal('confirm-modal');
-        renderAll();
-        showToast('New game started!', 'success');
+        resetCurrentGame();
       };
       openModal('confirm-modal');
     }
@@ -1606,7 +1982,17 @@
       });
       const text = lines.join('\n');
 
-      // Use textarea + execCommand('copy') for reliable clipboard copy in iframes & mobile webviews
+      // Use navigator.clipboard when available, with textarea fallback
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('Score summary copied to clipboard!', 'success');
+        }).catch(() => fallbackCopyText(text));
+      } else {
+        fallbackCopyText(text);
+      }
+    }
+
+    function fallbackCopyText(text) {
       const ta = document.createElement('textarea');
       ta.value = text;
       ta.style.position = 'fixed';
@@ -1630,7 +2016,8 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function triggerConfetti() {
