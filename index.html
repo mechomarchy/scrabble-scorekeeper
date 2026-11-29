@@ -4,111 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1e3a2f" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Scrabble Score" />
+  <meta name="apple-mobile-web-app-title" content="Scrabble" />
   <meta name="description" content="Tactile Scrabble Score Keeper with manual point entry, Bingo highlights, remaining tile bag tracker, word verification, and end-game calculator." />
   <title>Scrabble Score Keeper</title>
 
-  <!-- Inline SVG App Icon for iOS & Browsers -->
-  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
-  <link id="favicon-link" rel="icon" type="image/svg+xml" href="" />
-  <link id="manifest-link" rel="manifest" href="" />
+  <!-- Static PWA Manifest & App Icons -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Local Compiled Stylesheet (100% offline-ready) -->
+  <link rel="stylesheet" href="./styles.css" />
 
-  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <!-- Optional Google Fonts: Inter & JetBrains Mono (cached by Service Worker, safe offline fallback) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            felt: {
-              light: '#f4f1ea',
-              dark: '#14261f',
-              cardLight: '#ffffff',
-              cardDark: '#1b3329',
-              board: '#1e3a2f'
-            },
-            tile: {
-              bg: '#f5e6c8',
-              border: '#d6be96',
-              shadow: '#b89b6e',
-              text: '#2c1e12',
-              dl: '#7dd3fc',
-              tl: '#0284c7',
-              dw: '#fda4af',
-              tw: '#e11d48'
-            }
-          }
-        }
-      }
-    };
-  </script>
-
-  <style>
-    /* Tactile Scrabble Tile Styling */
-    .scrabble-tile {
-      background: linear-gradient(145deg, #f9edd4 0%, #edd7b0 100%);
-      border: 1px solid #d1b588;
-      box-shadow: 0 3px 0 #b59665, 0 4px 6px rgba(0, 0, 0, 0.18);
-      color: #291b0e;
-      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    .scrabble-tile:active {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 #b59665, 0 2px 3px rgba(0, 0, 0, 0.15);
-    }
-
-    /* Custom Scrollbars for Score Columns */
-    .score-scroll::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
-    }
-    .score-scroll::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .score-scroll::-webkit-scrollbar-thumb {
-      background: rgba(156, 163, 175, 0.4);
-      border-radius: 9999px;
-    }
-
-    /* Subtle Linen Texture Overlay */
-    .linen-bg {
-      background-image: radial-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 0);
-      background-size: 16px 16px;
-    }
-    .dark .linen-bg {
-      background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
-      background-size: 16px 16px;
-    }
-
-    /* Confetti Canvas */
-    #confetti-canvas {
-      pointer-events: none;
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-    }
-
-    /* Safe area bottom padding for iOS PWA */
-    .pb-safe {
-      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-    }
-  </style>
 </head>
 <body class="bg-felt-light dark:bg-felt-dark text-stone-900 dark:text-stone-100 linen-bg h-[100dvh] overflow-hidden flex flex-col font-sans antialiased selection:bg-amber-300 selection:text-stone-900">
 
@@ -558,50 +473,24 @@
     }
 
     /* ==========================================================================
-       3. PWA MANIFEST & DYNAMIC SVG ICON REGISTRATION
+       3. PWA SERVICE WORKER & INSTALL PROMPT
        ========================================================================== */
     function initPWA() {
-      const svgIcon = `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-          <rect width="512" height="512" rx="112" fill="#1e3a2f"/>
-          <rect x="64" y="64" width="384" height="384" rx="64" fill="#f5e6c8" stroke="#d1b588" stroke-width="14"/>
-          <text x="242" y="340" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="250" text-anchor="middle" fill="#291b0e">S</text>
-          <text x="382" y="402" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="72" text-anchor="middle" fill="#291b0e">1</text>
-        </svg>
-      `.trim();
-
-      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
-      document.getElementById('apple-touch-icon').href = iconUrl;
-      document.getElementById('favicon-link').href = iconUrl;
-
-      const manifest = {
-        name: 'Scrabble Score Keeper',
-        short_name: 'Scrabble',
-        description: 'Tactile Scrabble Score Keeper with manual point entry, Bingo highlights, tile bag counter, and dictionary checker.',
-        start_url: '.',
-        display: 'standalone',
-        background_color: '#14261f',
-        theme_color: '#1e3a2f',
-        icons: [
-          {
-            src: iconUrl,
-            sizes: '512x512',
-            type: 'image/svg+xml',
-            purpose: 'any maskable'
-          }
-        ]
-      };
-
-      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-      const manifestUrl = URL.createObjectURL(manifestBlob);
-      document.getElementById('manifest-link').href = manifestUrl;
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+            console.warn('Service worker registration failed:', err);
+          });
+        });
+      }
 
       // Listen for native PWA install prompt
       let deferredPrompt = null;
+      const installBtn = document.getElementById('install-pwa-btn');
+
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredPrompt = e;
-        const installBtn = document.getElementById('install-pwa-btn');
         installBtn.classList.remove('hidden');
         installBtn.classList.add('flex');
         installBtn.onclick = async () => {
@@ -610,9 +499,17 @@
           const { outcome } = await deferredPrompt.userChoice;
           if (outcome === 'accepted') {
             installBtn.classList.add('hidden');
+            installBtn.classList.remove('flex');
           }
           deferredPrompt = null;
         };
+      });
+
+      window.addEventListener('appinstalled', () => {
+        installBtn.classList.add('hidden');
+        installBtn.classList.remove('flex');
+        deferredPrompt = null;
+        showToast('Scrabble installed! Works offline too.', 'success');
       });
     }
 
