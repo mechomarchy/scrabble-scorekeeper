@@ -1,10 +1,15 @@
-const CACHE_NAME = 'scrabble-keeper-v1';
+const CACHE_NAME = 'scrabble-keeper-v2';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './app.css',
   './manifest.json',
+  './js/dictionary.js',
+  './js/wordfinder.js',
+  './js/sync.js',
+  './data/csw21.dat',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -38,8 +43,32 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Never cache live dictionary checks — let them hit the network or trigger the offline banner
-  if (url.hostname === 'api.dictionaryapi.dev') return;
+  // Never cache live sync (Firebase RTDB) or online definition API lookups
+  if (
+    url.hostname === 'api.dictionaryapi.dev' ||
+    url.hostname === 'en.wiktionary.org' ||
+    url.hostname.endsWith('.firebaseio.com') ||
+    url.hostname.endsWith('.firebasedatabase.app')
+  ) {
+    return;
+  }
+
+  // Static CSW21 dictionary file: cache-first for instant offline startup
+  if (url.origin === self.location.origin && url.pathname.endsWith('/data/csw21.dat')) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response && response.ok && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        });
+      })
+    );
+    return;
+  }
 
   // Same-origin app files: network-first so GitHub Pages updates appear promptly, with full offline cache fallback
   if (url.origin === self.location.origin) {

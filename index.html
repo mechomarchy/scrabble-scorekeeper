@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Scrabble" />
-  <meta name="description" content="Tactile Scrabble Score Keeper with manual point entry, Bingo highlights, remaining tile bag tracker, word verification, and end-game calculator." />
-  <title>Scrabble Score Keeper</title>
+  <meta name="description" content="Tactile Scrabble Score Keeper + Offline CSW21 Word Finder with live multi-phone sync, Bingo highlights, tile bag tracker, and end-game calculator." />
+  <title>Scrabble Score Keeper &amp; Word Finder</title>
 
   <!-- Static PWA Manifest & App Icons -->
   <link rel="manifest" href="./manifest.json" />
@@ -17,8 +17,9 @@
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
 
-  <!-- Local Compiled Stylesheet (100% offline-ready) -->
+  <!-- Local Compiled Stylesheets (100% offline-ready) -->
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./app.css" />
 
   <!-- Optional Google Fonts: Inter & JetBrains Mono (cached by Service Worker, safe offline fallback) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,9 +42,9 @@
           <span class="font-extrabold text-base sm:text-lg leading-none tracking-tight">S</span>
           <span class="text-[8px] font-bold leading-none absolute bottom-0.5 right-1">1</span>
         </div>
-        <div class="min-w-0">
+        <div class="min-w-0 brand-title-wrap">
           <h1 class="font-bold text-base sm:text-lg tracking-tight leading-tight truncate">Scrabble</h1>
-          <p class="text-[11px] text-emerald-200/80 hidden sm:block">Tap a player header to switch turn</p>
+          <p id="header-subtitle" class="text-[11px] text-emerald-200/80 hidden sm:block">Scorekeeper &amp; CSW21 Word Finder</p>
         </div>
       </div>
 
@@ -55,8 +56,14 @@
           <span class="hidden sm:inline">Install</span>
         </button>
 
-        <!-- End Game / Tally Remaining Tiles Trigger -->
-        <button onclick="openEndGameModal()" title="End Game & Tally Remaining Tiles" class="flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-stone-950 text-xs font-extrabold shadow-sm transition">
+        <!-- Live Multi-Phone Sync & Role Trigger -->
+        <button id="sync-header-btn" type="button" onclick="openSyncModal()" title="Live Phone Sync &amp; Device Role" class="sync-pill-btn">
+          <span id="sync-header-dot" class="sync-dot"></span>
+          <span id="sync-header-label">Sync</span>
+        </button>
+
+        <!-- End Game / Tally Remaining Tiles Trigger (Host Only) -->
+        <button id="header-end-btn" onclick="openEndGameModal()" title="End Game & Tally Remaining Tiles" class="flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-stone-950 text-xs font-extrabold shadow-sm transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           <span class="hidden md:inline">End Game / Tally</span>
           <span class="hidden sm:inline md:hidden">End Game</span>
@@ -70,13 +77,13 @@
           <span id="remaining-tiles-badge" class="font-mono font-bold text-amber-300">100</span>
         </button>
 
-        <!-- Undo Last Turn -->
+        <!-- Undo Last Turn (Host Only) -->
         <button id="undo-btn" onclick="undoLastTurn()" title="Undo Last Turn" aria-label="Undo Last Turn" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-emerald-50 border border-emerald-700/70 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l4-4m-4 4l4 4"/></svg>
         </button>
 
-        <!-- Players / Game Menu -->
-        <button onclick="openGameMenuModal()" title="Game Options & History" aria-label="Game Options and History" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 border border-emerald-700/70 transition">
+        <!-- Players / Game Menu (Host Only) -->
+        <button id="header-menu-btn" onclick="openGameMenuModal()" title="Game Options & History" aria-label="Game Options and History" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 border border-emerald-700/70 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
         </button>
 
@@ -89,8 +96,41 @@
     </div>
   </header>
 
-  <!-- Main Workspace: Scoreboard Columns + Bottom Word Entry Dock -->
-  <main class="flex-1 min-h-0 max-w-6xl w-full mx-auto px-2 sm:px-5 pt-2.5 pb-3 flex flex-col gap-2.5">
+  <!-- Context Sub-Bar: Host View Switcher OR Player Live Score Strip -->
+  <div class="app-subbar">
+    <div class="app-subbar-inner">
+      <!-- Scorekeeper (Host) Tab Switch -->
+      <div id="host-subbar" class="flex items-center justify-between gap-2 w-full">
+        <div class="host-tab-switch" role="tablist" aria-label="App View">
+          <button id="main-tab-scoreboard" type="button" role="tab" onclick="setMainView('scoreboard')" class="host-tab-btn active">
+            <span>Scoreboard</span>
+          </button>
+          <button id="main-tab-wordfinder" type="button" role="tab" onclick="setMainView('wordfinder')" class="host-tab-btn">
+            <span>Word Finder</span>
+          </button>
+        </div>
+        <div id="dict-ready-badge" class="dict-badge">
+          <span>CSW21</span>
+          <span>•</span>
+          <span>Loading…</span>
+        </div>
+      </div>
+
+      <!-- Player (Mom / Sister) Compact Live Score Strip (Supports 2–4 Players) -->
+      <div id="player-subbar" class="player-score-strip hidden">
+        <div id="player-strip-cards" class="player-strip-cards score-scroll">
+          <!-- Populated dynamically with all 2-4 players -->
+        </div>
+        <button type="button" onclick="openPlayerScoreboardModal()" class="player-strip-open-btn" title="View full turn history &amp; scores">
+          <span>Scores</span>
+          <span>▾</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace 1: Scoreboard Columns + Bottom Word Entry Dock -->
+  <main id="view-scoreboard" class="flex-1 min-h-0 max-w-6xl w-full mx-auto px-2 sm:px-5 pt-2.5 pb-3 flex flex-col gap-2.5">
 
     <!-- Scoreboard Grid (Side-by-side Player Columns) -->
     <section aria-label="Players Scoreboard" class="flex-1 min-h-0 flex flex-col">
@@ -199,6 +239,153 @@
       <div id="dict-status-bar" class="hidden mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2"></div>
     </section>
   </main>
+
+  <!-- Main Workspace 2: Integrated CSW21 Open-Book Word Finder -->
+  <section id="view-wordfinder" aria-label="CSW21 Scrabble Word Finder" class="wf-shell hidden">
+    <!-- Pinned Private Rack Card -->
+    <div class="wf-card">
+      <div class="wf-rack-top">
+        <div class="wf-rack-label">
+          <span>My Rack</span>
+          <span id="wf-rack-count" class="wf-rack-count">0/7</span>
+        </div>
+        <div class="wf-rack-actions">
+          <button type="button" onclick="wordFinder.addBlankTile()" class="wf-mini-btn wf-mini-btn-amber" title="Add a blank wildcard tile (?)">+ Blank ?</button>
+          <button type="button" onclick="wordFinder.shuffleRack()" class="wf-mini-btn" title="Shuffle your rack tiles">Shuffle</button>
+          <button id="wf-rack-clear-btn" type="button" onclick="wordFinder.clearRack()" class="wf-mini-btn wf-mini-btn-danger hidden" title="Clear rack">Clear</button>
+        </div>
+      </div>
+
+      <div class="wf-rack-input-row">
+        <input
+          id="wf-rack-input"
+          type="text"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          placeholder="Type your rack tiles (e.g. AEIRST?)"
+          class="wf-rack-input"
+        />
+      </div>
+
+      <!-- Tactile Wooden Tile Tray (Tap a tile to remove it) -->
+      <div id="wf-rack-tray" class="wf-rack-tray"></div>
+
+      <!-- Synced 1-Tap "On the Board" Words from Current Game -->
+      <div id="wf-board-chips-bar" class="wf-board-chips-bar hidden">
+        <span class="wf-board-chips-label">On board:</span>
+        <div id="wf-board-chips-list" class="wf-board-chips-list score-scroll"></div>
+      </div>
+    </div>
+
+    <!-- Board Situation Controls Card -->
+    <div class="wf-card">
+      <div class="wf-subtabs" role="tablist" aria-label="Word Finder Mode">
+        <button id="wf-subtab-find" type="button" onclick="wordFinder.setSubTab('find')" class="wf-subtab-btn wf-subtab-active">Find Words</button>
+        <button id="wf-subtab-slots" type="button" onclick="wordFinder.setSubTab('slots')" class="wf-subtab-btn">Board Slots</button>
+        <button id="wf-subtab-hooks" type="button" onclick="wordFinder.setSubTab('hooks')" class="wf-subtab-btn">Hooks &amp; Board</button>
+      </div>
+
+      <!-- Sub-panel 1: Rack + Quick Board Anchor + Rescue Filters -->
+      <div id="wf-panel-find">
+        <div class="wf-inline-row">
+          <input
+            id="wf-anchor-input"
+            type="text"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="Play through board letter(s) (optional, e.g. R or ST)"
+            class="wf-field-input"
+          />
+          <button type="button" onclick="wordFinder.toggleAdvanced()" class="wf-adv-btn" title="Starts with / Contains / Ends with">
+            Filters
+            <span id="wf-adv-dot" class="wf-adv-dot hidden"></span>
+          </button>
+        </div>
+
+        <div id="wf-advanced-panel" class="wf-advanced-grid hidden">
+          <div>
+            <label for="wf-starts-input" class="wf-small-label">Starts with</label>
+            <input id="wf-starts-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. RE" class="wf-field-input" />
+          </div>
+          <div>
+            <label for="wf-contains-input" class="wf-small-label">Contains</label>
+            <input id="wf-contains-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. ING" class="wf-field-input" />
+          </div>
+          <div>
+            <label for="wf-ends-input" class="wf-small-label">Ends with</label>
+            <input id="wf-ends-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. ED" class="wf-field-input" />
+          </div>
+        </div>
+
+        <div class="wf-pills-row score-scroll">
+          <button type="button" data-wf-filter="all" onclick="wordFinder.setFilter('all')" class="wf-pill-btn wf-pill-active">All</button>
+          <button type="button" data-wf-filter="bingos" onclick="wordFinder.setFilter('bingos')" class="wf-pill-btn">★ Bingos</button>
+          <button type="button" data-wf-filter="two" onclick="wordFinder.setFilter('two')" class="wf-pill-btn">2-Letter</button>
+          <button type="button" data-wf-filter="qnou" onclick="wordFinder.setFilter('qnou')" class="wf-pill-btn">Q no U</button>
+          <button type="button" data-wf-filter="vowels" onclick="wordFinder.setFilter('vowels')" class="wf-pill-btn">Vowel Dump</button>
+          <button type="button" data-wf-filter="highvalue" onclick="wordFinder.setFilter('highvalue')" class="wf-pill-btn">J/Q/X/Z/K</button>
+        </div>
+      </div>
+
+      <!-- Sub-panel 2: Visual Board Slot Pattern & Bonus Multiplier Builder -->
+      <div id="wf-panel-slots" class="hidden">
+        <div class="wf-slots-toolbar">
+          <div class="wf-rack-actions">
+            <button type="button" onclick="wordFinder.removeSlot()" class="wf-mini-btn" title="Remove a square">− Sq</button>
+            <span id="wf-slots-len" class="wf-small-label" style="margin:0 4px;">7 squares</span>
+            <button type="button" onclick="wordFinder.addSlot()" class="wf-mini-btn" title="Add a square">+ Sq</button>
+          </div>
+          <div class="wf-rack-actions">
+            <button id="wf-lock-start-btn" type="button" onclick="wordFinder.toggleSlotLock('start')" class="wf-pill-btn" title="Word must start on the first square">Lock Left</button>
+            <button id="wf-lock-end-btn" type="button" onclick="wordFinder.toggleSlotLock('end')" class="wf-pill-btn" title="Word must end on the last square">Lock Right</button>
+            <button type="button" onclick="wordFinder.clearSlots()" class="wf-mini-btn wf-mini-btn-danger">Clear</button>
+          </div>
+        </div>
+        <div id="wf-slots-grid" class="wf-slots-grid score-scroll"></div>
+        <div class="wf-slots-help">Type board letters into squares; tap <strong>·</strong> underneath to cycle <strong>DL / TL / DW / TW</strong> bonuses.</div>
+      </div>
+
+      <!-- Sub-panel 3: Hooks, Extensions & Parallel Plays -->
+      <div id="wf-panel-hooks" class="hidden">
+        <div class="wf-inline-row">
+          <input
+            id="wf-hook-input"
+            type="text"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="Type a word on the board (or tap a chip above)…"
+            class="wf-field-input"
+          />
+          <button type="button" onclick="wordFinder.wf.hookWord=''; document.getElementById('wf-hook-input').value=''; wordFinder.runSearchNow();" class="wf-mini-btn">Clear</button>
+        </div>
+      </div>
+
+      <div class="wf-legend">
+        <span class="wf-legend-item"><span class="wf-legend-swatch wf-swatch-rack"></span>Your Rack</span>
+        <span class="wf-legend-item"><span class="wf-legend-swatch wf-swatch-board"></span>On Board</span>
+        <span class="wf-legend-item"><span class="wf-legend-swatch wf-swatch-blank"></span>Blank ? (0 pts)</span>
+      </div>
+    </div>
+
+    <!-- Scrollable Results Area -->
+    <div class="wf-results-wrap">
+      <div class="wf-results-header">
+        <span id="wf-results-meta" class="wf-results-meta">Loading CSW21 dictionary…</span>
+        <div class="wf-sort-group" aria-label="Sort results">
+          <button type="button" data-wf-sort="score" onclick="wordFinder.setSort('score')" class="wf-sort-btn wf-sort-active">Score</button>
+          <button type="button" data-wf-sort="length" onclick="wordFinder.setSort('length')" class="wf-sort-btn">Length</button>
+          <button type="button" data-wf-sort="leave" onclick="wordFinder.setSort('leave')" class="wf-sort-btn">Smart Leave</button>
+        </div>
+      </div>
+      <div id="wf-results-list" class="wf-results-list score-scroll"></div>
+    </div>
+  </section>
 
   <!-- ==================== MODALS ==================== -->
 
@@ -379,6 +566,138 @@
     </div>
   </div>
 
+  <!-- 5. Live Multi-Phone Sync & Device Role Modal -->
+  <div id="sync-modal" onclick="if (event.target === this) closeModal('sync-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-md w-full max-h-[90dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
+      <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-[#1e3a2f] text-white rounded-t-2xl">
+        <div>
+          <h2 class="font-extrabold text-base sm:text-lg flex items-center gap-2">
+            <span>Live Phone Sync</span>
+            <span id="sync-modal-status-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-800 text-amber-300">Local</span>
+          </h2>
+          <p class="text-xs text-emerald-200/85">Sync scores &amp; board words live across 2–4 phones</p>
+        </div>
+        <button type="button" onclick="closeModal('sync-modal')" aria-label="Close" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 shrink-0">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 text-xs">
+        <!-- Device Role Selector -->
+        <div>
+          <div class="font-extrabold uppercase tracking-wider text-[11px] text-stone-500 dark:text-stone-400 mb-2">This Phone’s Role</div>
+          <div class="sync-role-grid">
+            <button id="sync-role-host-btn" type="button" onclick="selectSyncRoleInModal('host')" class="sync-role-card active">
+              <div class="font-extrabold text-sm text-stone-900 dark:text-stone-100">Scorekeeper</div>
+              <div class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Full Scoreboard + Word Finder (Carl)</div>
+            </button>
+            <button id="sync-role-player-btn" type="button" onclick="selectSyncRoleInModal('player')" class="sync-role-card">
+              <div class="font-extrabold text-sm text-stone-900 dark:text-stone-100">Player View</div>
+              <div class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Live Score Bar + Clean Word Finder (Mom / Sister)</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Join via Invite Link -->
+        <div class="p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/35 border border-amber-300/70 dark:border-amber-800 space-y-2">
+          <div class="font-extrabold text-amber-900 dark:text-amber-200">Got an Invite Link?</div>
+          <div class="flex items-center gap-1.5">
+            <input id="sync-invite-paste" type="text" placeholder="Paste invite link from Scorekeeper…" class="flex-1 px-2.5 py-2 rounded-lg bg-white dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 text-xs" />
+            <button type="button" onclick="joinFromPastedInvite()" class="px-3 py-2 rounded-lg bg-[#1e3a2f] text-amber-300 font-extrabold shrink-0">Join</button>
+          </div>
+        </div>
+
+        <!-- Firebase Database URL + Room Code -->
+        <div class="space-y-2.5">
+          <div>
+            <label for="sync-db-url-input" class="block font-bold uppercase tracking-wider text-[10px] text-stone-500 dark:text-stone-400 mb-1">Firebase Realtime Database URL</label>
+            <input
+              id="sync-db-url-input"
+              type="url"
+              placeholder="https://your-project-default-rtdb.firebaseio.com"
+              class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 font-mono text-xs"
+            />
+          </div>
+          <div>
+            <label for="sync-room-code-input" class="block font-bold uppercase tracking-wider text-[10px] text-stone-500 dark:text-stone-400 mb-1">Shared Room Code (e.g. FAMILY)</label>
+            <div class="flex items-center gap-1.5">
+              <input
+                id="sync-room-code-input"
+                type="text"
+                maxlength="20"
+                autocapitalize="characters"
+                placeholder="FAMILY"
+                class="flex-1 px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 font-mono font-extrabold uppercase text-sm tracking-wider"
+              />
+              <button type="button" onclick="randomizeRoomCode()" class="px-3 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 font-bold text-xs shrink-0">Random</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Share Invite Link (Shown once DB URL & Room Code are set) -->
+        <div id="sync-share-box" class="hidden p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 space-y-2">
+          <div class="font-extrabold text-emerald-900 dark:text-emerald-200">Invite Mom or Sister (Player View)</div>
+          <p class="text-[11px] text-emerald-800 dark:text-emerald-300">Send this link once—their phone opens directly in clean Player Mode synced to your room.</p>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="sharePlayerInviteLink()" class="flex-1 py-2 px-3 rounded-xl bg-[#1e3a2f] text-amber-300 font-extrabold text-xs">
+              Share / Copy Player Link
+            </button>
+          </div>
+        </div>
+
+        <!-- Expandable 2-Minute Firebase Setup Guide -->
+        <details class="sync-guide-box">
+          <summary class="font-extrabold cursor-pointer text-emerald-900 dark:text-emerald-300">How to create your free Firebase sync URL (2 mins, once)</summary>
+          <ol>
+            <li>Go to <strong>console.firebase.google.com</strong> (free Google account, no credit card).</li>
+            <li>Click <strong>Create a project</strong> → name it (e.g. <em>family-scrabble</em>) → turn off Analytics → Create.</li>
+            <li>In the left menu, click <strong>Databases &amp; Storage → Realtime Database → Create Database</strong> (pick any region, start in <em>Test Mode</em>).</li>
+            <li>Copy the database URL at the top (looks like <code>https://...firebaseio.com</code>) and paste it above.</li>
+            <li>In the <strong>Rules</strong> tab, paste these rules so your room never expires:</li>
+          </ol>
+          <div class="sync-code-block">{
+  "rules": {
+    "scrabble_rooms": {
+      "$room": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}</div>
+        </details>
+      </div>
+
+      <div class="p-3.5 border-t border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-stone-50 dark:bg-felt-cardDark rounded-b-2xl">
+        <button id="sync-disconnect-btn" type="button" onclick="disconnectSyncFromModal()" class="hidden px-3 py-2 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-bold">
+          Local Only
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" onclick="closeModal('sync-modal')" class="px-3.5 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Close</button>
+          <button id="sync-save-btn" type="button" onclick="saveSyncFromModal()" class="px-4 py-2 rounded-xl bg-[#1e3a2f] text-amber-300 text-xs font-extrabold">Save &amp; Connect</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Read-Only Live Scoreboard Sheet (for Player Mode peek) -->
+  <div id="player-scoreboard-modal" onclick="if (event.target === this) closeModal('player-scoreboard-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-2xl w-full max-h-[88dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
+      <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-[#1e3a2f] text-white rounded-t-2xl">
+        <div>
+          <h2 class="font-extrabold text-base sm:text-lg">Live Game Scoreboard</h2>
+          <p id="ro-scoreboard-subtitle" class="text-xs text-emerald-200/85">Updated live from Scorekeeper</p>
+        </div>
+        <button type="button" onclick="closeModal('player-scoreboard-modal')" aria-label="Close" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 shrink-0">✕</button>
+      </div>
+      <div id="ro-scoreboard-body" class="p-3 sm:p-4 overflow-y-auto"></div>
+      <div class="p-3 border-t border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2">
+        <button type="button" onclick="closeModal('player-scoreboard-modal'); openTileBagModal();" class="px-3 py-2 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 text-xs font-bold">
+          View Remaining Tiles
+        </button>
+        <button type="button" onclick="closeModal('player-scoreboard-modal')" class="px-4 py-2 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Done</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Confirmation Modal (Replaces native confirm()) -->
   <div id="confirm-modal" onclick="if (event.target === this) closeModal('confirm-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-stone-200 dark:border-emerald-800 text-center">
@@ -391,6 +710,9 @@
     </div>
   </div>
 
+  <script src="./js/dictionary.js"></script>
+  <script src="./js/wordfinder.js"></script>
+  <script src="./js/sync.js"></script>
   <script>
     /* ==========================================================================
        1. SCRABBLE CONSTANTS & LETTER DISTRIBUTIONS
@@ -560,7 +882,9 @@
       'edit-entry-modal',
       'tile-bag-modal',
       'end-game-modal',
-      'game-menu-modal'
+      'game-menu-modal',
+      'sync-modal',
+      'player-scoreboard-modal'
     ];
 
     function openModal(id) {
@@ -594,16 +918,26 @@
       return player.entries.filter(e => !e.isEndAdjustment && !e.isPass && e.word !== 'PASS').length;
     }
 
-    function renderAll() {
+    function renderAll(opts = {}) {
+      const shouldPush = opts.pushSync !== false;
       renderScoreboard();
       renderPlayerSelector();
       updateRemainingTileBadge();
+      renderPlayerLiveStrip();
+      if (wordFinder) wordFinder.renderBoardWordChips();
+      const roModal = document.getElementById('player-scoreboard-modal');
+      if (roModal && !roModal.classList.contains('hidden')) {
+        renderReadOnlyScoreboardSheet();
+      }
       document.getElementById('undo-btn').disabled = state.turnHistory.length === 0;
       const addPlayerBtn = document.getElementById('add-player-inline-btn');
       if (addPlayerBtn) {
         addPlayerBtn.classList.toggle('hidden', state.players.length >= 4);
       }
       saveState();
+      if (shouldPush && syncManager) {
+        syncManager.schedulePush();
+      }
     }
 
     function renderScoreboard() {
@@ -1140,7 +1474,7 @@
     }
 
     /* ==========================================================================
-       8. DICTIONARY CHECKER (ONLINE GENERAL ENGLISH API + GRACEFUL FALLBACK)
+       8. DICTIONARY CHECKER (OFFLINE CSW21 + ON-TAP DEFINITIONS)
        ========================================================================== */
     async function verifyWordDictionary() {
       const raw = wordInputEl.value.trim().toUpperCase();
@@ -1163,51 +1497,61 @@
         return;
       }
 
-      const word = raw.toLowerCase().replace(/[^a-z]/g, '');
-      if (!word) {
-        showToast('Type letters A–Z to check', 'warning');
+      const word = raw.toUpperCase().replace(/[^A-Z]/g, '');
+      if (!word || word.length < 2) {
+        showToast('Type at least 2 letters A–Z to check', 'warning');
         return;
       }
 
       const reqId = ++dictCheckSeq;
-
       statusBar.classList.remove('hidden');
-      statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300';
-      statusBar.innerHTML = `<span>Checking <strong>${escapeHtml(word.toUpperCase())}</strong> in English dictionary...</span>`;
 
-      try {
-        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
-        if (reqId !== dictCheckSeq) return; // User edited the word while request was in flight
+      if (!scrabbleDict.loaded) {
+        statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300';
+        statusBar.innerHTML = `<span>Loading CSW21 dictionary to check <strong>${escapeHtml(word)}</strong>…</span>`;
+        try {
+          await scrabbleDict.load();
+        } catch (_) {}
+        if (reqId !== dictCheckSeq) return;
+      }
 
-        if (res.ok) {
-          const data = await res.json();
-          const def = data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition || 'Valid English word.';
+      if (scrabbleDict.loaded) {
+        const isLegal = scrabbleDict.isValid(word);
+        if (isLegal) {
+          const offlineGloss = scrabbleDict.getOfflineGloss(word);
           statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700';
           statusBar.innerHTML = `
             <div class="truncate">
-              <span class="font-extrabold">✓ VALID:</span> <span class="italic">${escapeHtml(def)}</span>
+              <span class="font-extrabold">✓ VALID CSW21:</span>
+              <span id="dict-def-inline" class="italic">${offlineGloss ? escapeHtml(offlineGloss.definition) : 'Official international Scrabble word.'}</span>
             </div>
             <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
           `;
+          // Enrich definition asynchronously if online
+          const def = await scrabbleDict.fetchDefinition(word);
+          if (reqId !== dictCheckSeq) return;
+          const inlineEl = document.getElementById('dict-def-inline');
+          if (inlineEl && def && def.definition) {
+            inlineEl.textContent = def.definition;
+          }
         } else {
           statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-rose-100 dark:bg-rose-950/80 text-rose-900 dark:text-rose-200 border border-rose-300 dark:border-rose-700';
           statusBar.innerHTML = `
             <div>
-              <span class="font-extrabold">✕ NOT FOUND:</span> "${escapeHtml(word.toUpperCase())}" isn't in standard English dictionary (some valid Scrabble words like QI/ZA may still be legal).
+              <span class="font-extrabold">✕ NOT IN CSW21:</span> "${escapeHtml(word)}" is not a playable international Scrabble word.
             </div>
             <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
           `;
         }
-      } catch (err) {
-        if (reqId !== dictCheckSeq) return;
-        statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700';
-        statusBar.innerHTML = `
-          <div>
-            <span class="font-bold">Offline Mode:</span> Connect to internet to verify "${escapeHtml(word.toUpperCase())}".
-          </div>
-          <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
-        `;
+        return;
       }
+
+      // Emergency fallback if local dictionary failed to load
+      statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700';
+      statusBar.innerHTML = `
+        <div><span class="font-bold">Dictionary unavailable:</span> Reload the page to finish caching CSW21.</div>
+        <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
+      `;
     }
 
     /* ==========================================================================
@@ -1261,6 +1605,7 @@
 
       const keys = Object.keys(STANDARD_TILE_COUNTS);
       const grid = document.getElementById('tile-bag-grid');
+      const isReadOnly = syncManager && syncManager.isPlayerMode();
 
       grid.innerHTML = keys.map(ch => {
         const count = rem[ch];
@@ -1270,21 +1615,27 @@
         else if (ch !== '?') consonantsLeft += count;
 
         const depleted = count === 0;
+        const controlsHtml = isReadOnly
+          ? `<div class="mt-1.5 font-mono font-extrabold text-sm text-center">${count}</div>`
+          : `<div class="mt-1.5 flex items-center gap-1">
+              <button type="button" onclick="adjustTileBag('${ch}', -1)" ${count <= 0 ? 'disabled' : ''} aria-label="Decrease ${ch}" class="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 text-sm font-bold hover:bg-stone-300 dark:hover:bg-stone-700 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center">−</button>
+              <span class="font-mono font-bold text-xs w-5 text-center">${count}</span>
+              <button type="button" onclick="adjustTileBag('${ch}', 1)" ${count >= max ? 'disabled' : ''} aria-label="Increase ${ch}" class="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 text-sm font-bold hover:bg-stone-300 dark:hover:bg-stone-700 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center">+</button>
+            </div>`;
         return `
           <div class="flex flex-col items-center p-2 rounded-xl border ${depleted ? 'opacity-45 border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-900' : 'border-amber-300/70 dark:border-emerald-800 bg-amber-50/50 dark:bg-stone-900/60'}">
             <div class="w-9 h-9 rounded-lg scrabble-tile flex items-center justify-center relative font-extrabold text-sm">
               <span>${ch}</span>
               <span class="text-[8px] font-bold absolute bottom-0.5 right-1">${LETTER_POINTS[ch]}</span>
             </div>
-            <div class="mt-1.5 flex items-center gap-1">
-              <button type="button" onclick="adjustTileBag('${ch}', -1)" ${count <= 0 ? 'disabled' : ''} aria-label="Decrease ${ch}" class="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 text-sm font-bold hover:bg-stone-300 dark:hover:bg-stone-700 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center">−</button>
-              <span class="font-mono font-bold text-xs w-5 text-center">${count}</span>
-              <button type="button" onclick="adjustTileBag('${ch}', 1)" ${count >= max ? 'disabled' : ''} aria-label="Increase ${ch}" class="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 text-sm font-bold hover:bg-stone-300 dark:hover:bg-stone-700 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center">+</button>
-            </div>
+            ${controlsHtml}
             <span class="text-[10px] text-stone-400 mt-0.5">of ${max}</span>
           </div>
         `;
       }).join('');
+
+      const autoToggle = document.getElementById('auto-deduct-toggle');
+      if (autoToggle) autoToggle.disabled = isReadOnly;
 
       document.getElementById('modal-tiles-count').textContent = `${totalLeft} left`;
       document.getElementById('bag-vowels-count').textContent = vowelsLeft;
@@ -1323,18 +1674,23 @@
       }
       saveState();
       renderTileBagGrid();
+      if (syncManager) syncManager.schedulePush();
     }
 
     function toggleAutoDeduct(enabled) {
+      if (syncManager && syncManager.isPlayerMode()) return;
       state.autoDeductTiles = enabled;
       saveState();
       renderTileBagGrid();
+      if (syncManager) syncManager.schedulePush();
     }
 
     function resetManualTileOverrides() {
+      if (syncManager && syncManager.isPlayerMode()) return;
       state.manualBagAdjustments = {};
       saveState();
       renderTileBagGrid();
+      if (syncManager) syncManager.schedulePush();
       showToast('Tile bag overrides reset');
     }
 
@@ -1956,12 +2312,421 @@
     }
 
     /* ==========================================================================
-       13. BOOTSTRAP
+       13. INTEGRATED WORD FINDER, PLAYER VIEW & LIVE MULTI-PHONE SYNC
+       ========================================================================== */
+    const scrabbleDict = new ScrabbleDictionary();
+    let wordFinder = null;
+    let syncManager = null;
+    let currentMainView = 'scoreboard'; // 'scoreboard' | 'wordfinder'
+    let modalDraftRole = 'host';
+
+    function getSharedGamePayload() {
+      return {
+        players: state.players,
+        activePlayerIndex: state.activePlayerIndex,
+        turnHistory: state.turnHistory,
+        autoDeductTiles: state.autoDeductTiles,
+        manualBagAdjustments: state.manualBagAdjustments,
+        pastGames: state.pastGames
+      };
+    }
+
+    function getPlayedBoardWords() {
+      const seen = new Set();
+      const ordered = [];
+      // Collect words across all 2–4 players, most recent first
+      const allEntries = [];
+      state.players.forEach(p => {
+        (p.entries || []).forEach(e => {
+          if (!e || e.isEndAdjustment || e.isPass) return;
+          const clean = (e.word || '').toUpperCase().replace(/[^A-Z]/g, '');
+          const isPlaceholderPlay = clean === 'PLAY' && (!e.usedLetters || e.usedLetters.length === 0);
+          if (clean.length >= 2 && clean !== 'PASS' && !isPlaceholderPlay) {
+            allEntries.push(clean);
+          }
+        });
+      });
+      for (let i = allEntries.length - 1; i >= 0; i--) {
+        const w = allEntries[i];
+        if (!seen.has(w)) {
+          seen.add(w);
+          ordered.push(w);
+        }
+      }
+      return ordered.slice(0, 30);
+    }
+
+    function setMainView(view) {
+      if (syncManager && syncManager.isPlayerMode()) {
+        view = 'wordfinder';
+      }
+      currentMainView = view === 'wordfinder' ? 'wordfinder' : 'scoreboard';
+      const sb = document.getElementById('view-scoreboard');
+      const wf = document.getElementById('view-wordfinder');
+      const tabSb = document.getElementById('main-tab-scoreboard');
+      const tabWf = document.getElementById('main-tab-wordfinder');
+
+      if (sb) sb.classList.toggle('hidden', currentMainView !== 'scoreboard');
+      if (wf) wf.classList.toggle('hidden', currentMainView !== 'wordfinder');
+      if (tabSb) tabSb.classList.toggle('active', currentMainView === 'scoreboard');
+      if (tabWf) tabWf.classList.toggle('active', currentMainView === 'wordfinder');
+
+      if (currentMainView === 'wordfinder' && wordFinder) {
+        wordFinder.renderBoardWordChips();
+        wordFinder.runSearchNow();
+      }
+    }
+
+    function applyDeviceRoleUI() {
+      const isPlayer = Boolean(syncManager && syncManager.isPlayerMode());
+      document.body.classList.toggle('is-host-mode', !isPlayer);
+
+      // Hide host-only scorekeeping buttons in Player Mode so Mom/Sister's screen stays effortless
+      const hostOnlyIds = ['header-end-btn', 'undo-btn', 'header-menu-btn'];
+      hostOnlyIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', isPlayer);
+      });
+
+      const hostSub = document.getElementById('host-subbar');
+      const playerSub = document.getElementById('player-subbar');
+      if (hostSub) hostSub.classList.toggle('hidden', isPlayer);
+      if (playerSub) playerSub.classList.toggle('hidden', !isPlayer);
+
+      const subtitle = document.getElementById('header-subtitle');
+      if (subtitle) {
+        subtitle.textContent = isPlayer
+          ? 'Player View • CSW21 Word Finder'
+          : 'Scorekeeper & CSW21 Word Finder';
+      }
+
+      if (isPlayer) {
+        setMainView('wordfinder');
+        renderPlayerLiveStrip();
+      } else {
+        setMainView(currentMainView);
+      }
+
+      if (wordFinder) wordFinder.runSearchNow();
+    }
+
+    function renderPlayerLiveStrip() {
+      const container = document.getElementById('player-strip-cards');
+      if (!container) return;
+
+      const totals = state.players.map(getPlayerTotal);
+      const maxScore = Math.max(...totals, 0);
+
+      container.innerHTML = state.players.map((p, idx) => {
+        const total = totals[idx];
+        const isTurn = idx === state.activePlayerIndex;
+        const isLeading = maxScore > 0 && total === maxScore;
+        return `
+          <button
+            type="button"
+            onclick="openPlayerScoreboardModal()"
+            class="player-strip-pill ${isTurn ? 'is-turn' : ''}"
+          >
+            ${isLeading ? '<span>👑</span>' : ''}
+            <span>${escapeHtml(p.name)}</span>
+            <span class="player-strip-score">${total}</span>
+            ${isTurn ? '<span class="player-strip-turn-tag">Turn</span>' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openPlayerScoreboardModal() {
+      renderReadOnlyScoreboardSheet();
+      openModal('player-scoreboard-modal');
+    }
+
+    function renderReadOnlyScoreboardSheet() {
+      const body = document.getElementById('ro-scoreboard-body');
+      const sub = document.getElementById('ro-scoreboard-subtitle');
+      if (!body) return;
+
+      const active = state.players[state.activePlayerIndex] || state.players[0];
+      if (sub) {
+        sub.textContent = `${active.name}'s Turn • ${document.getElementById('remaining-tiles-badge').textContent} tiles remaining`;
+      }
+
+      const totals = state.players.map(getPlayerTotal);
+      const maxScore = Math.max(...totals, 0);
+      const gridClass = state.players.length === 3 ? 'ro-sheet-grid cols-3' : 'ro-sheet-grid';
+
+      body.innerHTML = `
+        <div class="${gridClass}">
+          ${state.players.map((p, idx) => {
+            const total = totals[idx];
+            const isTurn = idx === state.activePlayerIndex;
+            const isLeading = maxScore > 0 && total === maxScore;
+            const rows = p.entries.length === 0
+              ? `<div class="p-3 text-center text-xs text-stone-400 italic">No words yet</div>`
+              : p.entries.map((e, i) => `
+                  <div class="ro-row">
+                    <span class="font-bold uppercase truncate pr-2 ${e.bingo ? 'text-amber-700 dark:text-amber-300' : ''}">
+                      <span class="text-[10px] text-stone-400 font-mono mr-1">${i + 1}.</span>${escapeHtml(e.word)}${e.bingo ? ' ★' : ''}
+                    </span>
+                    <span class="font-mono font-bold shrink-0 ${e.points < 0 ? 'text-rose-600' : 'text-emerald-800 dark:text-emerald-300'}">${e.points}</span>
+                  </div>
+                `).join('');
+            return `
+              <div class="ro-player-box ${isTurn ? 'is-turn' : ''}">
+                <div class="ro-player-head">
+                  <span class="truncate">${isLeading ? '👑 ' : ''}${escapeHtml(p.name)}${isTurn ? ' • Turn' : ''}</span>
+                  <span class="font-mono text-amber-300">${total}</span>
+                </div>
+                <div class="ro-player-rows score-scroll">${rows}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function updateSyncStatusUI(info) {
+      const dot = document.getElementById('sync-header-dot');
+      const label = document.getElementById('sync-header-label');
+      const modalPill = document.getElementById('sync-modal-status-pill');
+
+      if (dot) {
+        dot.className = 'sync-dot';
+        if (info.status === 'live') dot.classList.add('sync-dot-live');
+        else if (info.status === 'connecting') dot.classList.add('sync-dot-connecting');
+        else if (info.status === 'offline') dot.classList.add('sync-dot-offline');
+        else if (info.status === 'error') dot.classList.add('sync-dot-error');
+      }
+
+      if (label) {
+        if (info.status === 'live') label.textContent = info.roomCode || 'Live';
+        else if (info.status === 'connecting') label.textContent = 'Sync…';
+        else if (info.status === 'offline') label.textContent = 'Offline';
+        else if (info.status === 'error') label.textContent = 'Error';
+        else label.textContent = info.role === 'player' ? 'Player' : 'Sync';
+      }
+
+      if (modalPill) {
+        modalPill.textContent = info.message || 'Local';
+      }
+    }
+
+    function openSyncModal() {
+      if (!syncManager) return;
+      modalDraftRole = syncManager.config.role;
+      document.getElementById('sync-db-url-input').value = syncManager.config.dbUrl || '';
+      document.getElementById('sync-room-code-input').value = syncManager.config.roomCode || '';
+      document.getElementById('sync-invite-paste').value = '';
+      _updateSyncModalRoleButtons();
+      _updateSyncShareVisibility();
+      openModal('sync-modal');
+    }
+
+    function selectSyncRoleInModal(role) {
+      modalDraftRole = role === 'player' ? 'player' : 'host';
+      _updateSyncModalRoleButtons();
+    }
+
+    function _updateSyncModalRoleButtons() {
+      document.getElementById('sync-role-host-btn').classList.toggle('active', modalDraftRole === 'host');
+      document.getElementById('sync-role-player-btn').classList.toggle('active', modalDraftRole === 'player');
+    }
+
+    function _updateSyncShareVisibility() {
+      const dbVal = normalizeFirebaseDbUrl(document.getElementById('sync-db-url-input').value);
+      const roomVal = normalizeScrabbleRoomCode(document.getElementById('sync-room-code-input').value);
+      const canShare = Boolean(dbVal && roomVal);
+      document.getElementById('sync-share-box').classList.toggle('hidden', !canShare);
+      document.getElementById('sync-disconnect-btn').classList.toggle('hidden', !(syncManager && syncManager.isConfigured()));
+    }
+
+    function randomizeRoomCode() {
+      document.getElementById('sync-room-code-input').value = generateScrabbleRoomCode();
+      _updateSyncShareVisibility();
+    }
+
+    async function joinFromPastedInvite() {
+      const raw = document.getElementById('sync-invite-paste').value;
+      const parsed = syncManager.parseInviteLink(raw);
+      if (!parsed || !parsed.roomCode) {
+        showToast('Paste a valid Invite Link from the Scorekeeper', 'warning');
+        return;
+      }
+      if (parsed.dbUrl) document.getElementById('sync-db-url-input').value = parsed.dbUrl;
+      document.getElementById('sync-room-code-input').value = parsed.roomCode;
+      modalDraftRole = parsed.role || 'player';
+      _updateSyncModalRoleButtons();
+      await saveSyncFromModal();
+    }
+
+    async function saveSyncFromModal() {
+      const dbRaw = document.getElementById('sync-db-url-input').value.trim();
+      const roomRaw = document.getElementById('sync-room-code-input').value.trim();
+      const dbUrl = normalizeFirebaseDbUrl(dbRaw);
+      const roomCode = normalizeScrabbleRoomCode(roomRaw);
+
+      // Allow switching between Scorekeeper and Player View even without Firebase configured
+      if (!dbRaw && !roomRaw) {
+        await syncManager.configure({ dbUrl: '', roomCode: '', role: modalDraftRole, enabled: false });
+        applyDeviceRoleUI();
+        closeModal('sync-modal');
+        showToast(modalDraftRole === 'player' ? 'Switched to Player View (local)' : 'Switched to Scorekeeper View', 'success');
+        return;
+      }
+
+      if (!dbUrl) {
+        showToast('Enter a valid https:// Firebase Realtime Database URL', 'warning');
+        return;
+      }
+      if (!roomCode || roomCode.length < 2) {
+        showToast('Enter a Room Code (e.g. FAMILY)', 'warning');
+        return;
+      }
+
+      const saveBtn = document.getElementById('sync-save-btn');
+      saveBtn.textContent = 'Connecting…';
+      saveBtn.disabled = true;
+
+      const res = await syncManager.configure({
+        dbUrl,
+        roomCode,
+        role: modalDraftRole,
+        enabled: true
+      });
+
+      saveBtn.textContent = 'Save & Connect';
+      saveBtn.disabled = false;
+
+      applyDeviceRoleUI();
+      _updateSyncShareVisibility();
+
+      if (res.ok) {
+        showToast(`Synced live to room ${roomCode}!`, 'success');
+      } else {
+        showToast(res.error || 'Could not connect — check URL & Firebase rules', 'warning');
+      }
+    }
+
+    function disconnectSyncFromModal() {
+      syncManager.disconnect(true);
+      syncManager.setRole(modalDraftRole);
+      applyDeviceRoleUI();
+      _updateSyncShareVisibility();
+      showToast('Switched to Local Device mode');
+    }
+
+    function sharePlayerInviteLink() {
+      const dbUrl = normalizeFirebaseDbUrl(document.getElementById('sync-db-url-input').value);
+      const roomCode = normalizeScrabbleRoomCode(document.getElementById('sync-room-code-input').value);
+      if (!dbUrl || !roomCode) {
+        showToast('Save your Firebase URL and Room Code first', 'warning');
+        return;
+      }
+      const base = window.location.origin + window.location.pathname;
+      const params = new URLSearchParams({ db: dbUrl, room: roomCode, role: 'player' });
+      const link = `${base}?${params.toString()}`;
+
+      if (navigator.share) {
+        navigator.share({
+          title: 'Join Our Scrabble Game',
+          text: `Tap to open Scrabble Word Finder & Live Scores (Room ${roomCode})`,
+          url: link
+        }).catch(() => copyTextWithToast(link, 'Player invite link copied! Text it to Mom or Sister.'));
+      } else {
+        copyTextWithToast(link, 'Player invite link copied! Text it to Mom or Sister.');
+      }
+    }
+
+    function copyTextWithToast(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg, 'success'))
+          .catch(() => fallbackCopyText(text));
+      } else {
+        fallbackCopyText(text);
+      }
+    }
+
+    /* ==========================================================================
+       14. BOOTSTRAP
        ========================================================================== */
     window.addEventListener('DOMContentLoaded', () => {
       initPWA();
       loadState();
-      renderAll();
+
+      syncManager = new ScrabbleSyncManager({
+        getLocalSharedState: getSharedGamePayload,
+        onStatusChange: updateSyncStatusUI,
+        onRemoteState: (remote) => {
+          state.players = remote.players;
+          state.activePlayerIndex = remote.activePlayerIndex;
+          state.turnHistory = remote.turnHistory;
+          state.autoDeductTiles = remote.autoDeductTiles;
+          state.manualBagAdjustments = remote.manualBagAdjustments;
+          state.pastGames = remote.pastGames;
+          renderAll({ pushSync: false });
+        }
+      });
+
+      const invite = syncManager.applyInviteFromUrl();
+
+      wordFinder = new WordFinderController(scrabbleDict, {
+        getBoardWords: getPlayedBoardWords,
+        isHostMode: () => !syncManager.isPlayerMode(),
+        showToast,
+        onSendToScoreboard: ({ word, baseScore, isBingo }) => {
+          setMainView('scoreboard');
+          entryDraft.word = word;
+          entryDraft.basePoints = String(baseScore);
+          entryDraft.bingo = Boolean(isBingo);
+          wordInputEl.value = word;
+          pointsInputEl.value = String(baseScore);
+          document.getElementById('clear-word-btn').classList.remove('hidden');
+          document.getElementById('bingo-hint-bar').classList.add('hidden');
+          updateEntryPreviewUI();
+          pointsInputEl.focus();
+          pointsInputEl.select();
+          showToast(`Loaded "${word}" — confirm or adjust points`, 'success');
+        }
+      });
+      wordFinder.init();
+
+      // Update share box live while editing sync modal fields
+      document.getElementById('sync-db-url-input').addEventListener('input', _updateSyncShareVisibility);
+      document.getElementById('sync-room-code-input').addEventListener('input', _updateSyncShareVisibility);
+
+      renderAll({ pushSync: false });
+      applyDeviceRoleUI();
+
+      // Connect live sync if already configured (or just joined via invite link!)
+      if (syncManager.isConfigured()) {
+        syncManager.connect().then((res) => {
+          if (invite.applied && res && res.ok) {
+            showToast(`Joined Room ${syncManager.config.roomCode} in Player Mode!`, 'success');
+          }
+        });
+      } else {
+        updateSyncStatusUI({
+          status: 'local',
+          message: 'Local device only',
+          role: syncManager.config.role,
+          roomCode: syncManager.config.roomCode,
+          enabled: false
+        });
+      }
+
+      // Load compressed CSW21 dictionary asynchronously (cached offline by Service Worker)
+      scrabbleDict.load('./data/csw21.dat').then(() => {
+        const badge = document.getElementById('dict-ready-badge');
+        if (badge) {
+          badge.innerHTML = `<span>CSW21</span><span>•</span><span>${scrabbleDict.wordCount.toLocaleString()} words</span>`;
+        }
+        wordFinder.runSearchNow();
+      }).catch((err) => {
+        console.warn('Could not load CSW21 dictionary:', err);
+        const badge = document.getElementById('dict-ready-badge');
+        if (badge) badge.textContent = 'CSW21 offline error';
+      });
     });
   </script>
 </body>

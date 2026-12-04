@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Scrabble Score Keeper",
+  "name": "Scrabble Score Keeper & Word Finder",
   "short_name": "Scrabble",
-  "description": "Tactile Scrabble score keeper with manual point entry, Bingo highlights, remaining tile bag tracker, word verification, and end-game calculator.",
+  "description": "Tactile Scrabble score keeper and offline CSW21 word finder with live multi-phone sync, Bingo highlights, tile bag tracker, and end-game calculator.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
