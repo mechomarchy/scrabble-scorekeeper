@@ -1,15 +1,15 @@
-const CACHE_NAME = 'scrabble-keeper-v3';
+const CACHE_NAME = 'scrabble-keeper-v6';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './app.css',
+  './app.css?v=6',
   './manifest.json',
-  './js/dictionary.js',
-  './js/wordfinder.js',
-  './js/sync.js',
-  './data/csw21.dat',
+  './js/dictionary.js?v=6',
+  './js/wordfinder.js?v=6',
+  './js/sync.js?v=6',
+  './data/nwl2023.dat',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -53,8 +53,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static CSW21 dictionary file: cache-first for instant offline startup
-  if (url.origin === self.location.origin && url.pathname.endsWith('/data/csw21.dat')) {
+  // Static NWL dictionary file: cache-first for instant offline startup
+  if (url.origin === self.location.origin && url.pathname.endsWith('/data/nwl2023.dat')) {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;

@@ -249,13 +249,13 @@
       } catch (_) {}
     }
 
-    async load(url = './data/csw21.dat') {
+    async load(url = './data/nwl2023.dat') {
       if (this.loaded) return true;
       if (this.loadingPromise) return this.loadingPromise;
 
       this.loadingPromise = (async () => {
         const res = await fetch(url);
-        if (!res.ok) throw new Error(`Failed to load CSW21 dictionary (${res.status})`);
+        if (!res.ok) throw new Error(`Failed to load Scrabble dictionary (${res.status})`);
         const text = await res.text();
         this.loadFromText(text);
         return true;
@@ -332,7 +332,7 @@
     getOfflineGloss(word) {
       const w = (word || '').toUpperCase();
       if (TWO_LETTER_GLOSSES[w]) {
-        return { word: w, partOfSpeech: '2-letter CSW', definition: TWO_LETTER_GLOSSES[w], source: 'offline' };
+        return { word: w, partOfSpeech: '2-letter word', definition: TWO_LETTER_GLOSSES[w], source: 'offline' };
       }
       if (this.defCache.has(w)) {
         return this.defCache.get(w);
@@ -350,7 +350,7 @@
 
       // Always return instant offline gloss for 2-letter words if offline, or enrich online
       const offline = TWO_LETTER_GLOSSES[w]
-        ? { word: w, partOfSpeech: 'CSW21', definition: TWO_LETTER_GLOSSES[w], source: 'offline' }
+        ? { word: w, partOfSpeech: '2-letter word', definition: TWO_LETTER_GLOSSES[w], source: 'offline' }
         : null;
 
       // Try Wiktionary REST API first (best coverage of obscure CSW/SOWPODS words)
@@ -432,7 +432,7 @@
       const contains = (opts.contains || '').toUpperCase().replace(/[^A-Z]/g, '');
       const filter = opts.filter || 'all';
       const sortBy = opts.sortBy || 'score';
-      const limit = opts.limit || 200;
+      const limit = opts.limit || 2000;
 
       // Special browse-without-rack modes for rescue filters
       const hasRack = rackStr.length > 0;
@@ -671,7 +671,7 @@
 
       sortResults(results, sortBy);
       return {
-        results: results.slice(0, limit),
+        results: sortBy === 'lenAlpha' ? results : results.slice(0, limit),
         totalMatches
       };
     }
@@ -701,7 +701,7 @@
       const lockStart = Boolean(opts.lockStart);
       const lockEnd = Boolean(opts.lockEnd);
       const sortBy = opts.sortBy || 'score';
-      const limit = opts.limit || 200;
+      const limit = opts.limit || 2000;
 
       const N = Math.min(15, slots.length);
       const cleanSlots = slots.slice(0, N).map(s => ({
@@ -871,7 +871,7 @@
       const results = Array.from(bestByWord.values());
       sortResults(results, sortBy);
       return {
-        results: results.slice(0, limit),
+        results: sortBy === 'lenAlpha' ? results : results.slice(0, limit),
         totalMatches: results.length
       };
     }
@@ -924,9 +924,9 @@
         }
       }
 
-      // Sort hooks so letters you actually hold in your rack appear first!
-      frontHooks.sort((a, b) => (b.inRack - a.inRack) || (b.pts - a.pts));
-      backHooks.sort((a, b) => (b.inRack - a.inRack) || (b.pts - a.pts));
+      // Sort hooks so letters you actually hold in your rack appear first, then A-Z
+      frontHooks.sort((a, b) => (b.inRack - a.inRack) || a.letter.localeCompare(b.letter));
+      backHooks.sort((a, b) => (b.inRack - a.inRack) || a.letter.localeCompare(b.letter));
 
       // Extensions: words strictly longer than boardWord that contain boardWord as a contiguous block
       const extSearch = this.findWords({
@@ -934,7 +934,7 @@
         contains: boardWord,
         minLen: boardWord.length + 1,
         maxLen: Math.min(15, boardWord.length + (hasRack ? rackStr.length : 4)),
-        sortBy: 'score',
+        sortBy: 'lenAlpha',
         limit
       });
 
@@ -978,14 +978,16 @@
   }
 
   function sortResults(results, sortBy) {
-    if (sortBy === 'length') {
+    if (sortBy === 'lenAlpha') {
+      results.sort((a, b) => (a.word.length - b.word.length) || a.word.localeCompare(b.word));
+    } else if (sortBy === 'length') {
       results.sort((a, b) => (b.word.length - a.word.length) || (b.score - a.score) || a.word.localeCompare(b.word));
     } else if (sortBy === 'leave') {
       results.sort((a, b) => ((b.score + b.leaveScore) - (a.score + a.leaveScore)) || (b.score - a.score));
     } else if (sortBy === 'alpha') {
       results.sort((a, b) => a.word.localeCompare(b.word));
     } else {
-      // Default: highest score first, then longest, then best rack leave
+      // Highest score first, then longest, then best rack leave
       results.sort((a, b) => (b.score - a.score) || (b.word.length - a.word.length) || (b.leaveScore - a.leaveScore));
     }
   }

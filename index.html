@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Scrabble" />
-  <meta name="description" content="Tactile Scrabble Score Keeper + Offline CSW21 Word Finder with live multi-phone sync, Bingo highlights, tile bag tracker, and end-game calculator." />
+  <meta name="description" content="Tactile Scrabble Score Keeper + Offline Merriam-Webster (NWL) Word Finder with live multi-phone sync, Bingo highlights, tile bag tracker, and end-game calculator." />
   <title>Scrabble Score Keeper &amp; Word Finder</title>
 
   <!-- Static PWA Manifest & App Icons -->
@@ -19,7 +19,7 @@
 
   <!-- Local Compiled Stylesheets (100% offline-ready) -->
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./app.css" />
+  <link rel="stylesheet" href="./app.css?v=6" />
 
   <!-- Optional Google Fonts: Inter & JetBrains Mono (cached by Service Worker, safe offline fallback) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,7 +44,7 @@
         </div>
         <div class="min-w-0 brand-title-wrap">
           <h1 class="font-bold text-base sm:text-lg tracking-tight leading-tight truncate">Scrabble</h1>
-          <p id="header-subtitle" class="text-[11px] text-emerald-200/80 hidden sm:block">Scorekeeper &amp; CSW21 Word Finder</p>
+          <p id="header-subtitle" class="text-[11px] text-emerald-200/80 hidden sm:block">Scorekeeper &amp; Word Finder</p>
         </div>
       </div>
 
@@ -110,7 +110,7 @@
           </button>
         </div>
         <div id="dict-ready-badge" class="dict-badge">
-          <span>CSW21</span>
+          <span>US Scrabble</span>
           <span>•</span>
           <span>Loading…</span>
         </div>
@@ -346,7 +346,7 @@
           </div>
         </div>
         <div id="wf-slots-grid" class="wf-slots-grid score-scroll"></div>
-        <div class="wf-slots-help">Type board letters into squares; tap <strong>·</strong> underneath to cycle <strong>DL / TL / DW / TW</strong> bonuses.</div>
+        <div class="wf-slots-help">Type letters already on the board into squares; leave blank squares for your rack.</div>
       </div>
 
       <!-- Sub-panel 3: Hooks, Extensions & Parallel Plays -->
@@ -367,21 +367,16 @@
       </div>
 
       <div class="wf-legend">
-        <span class="wf-legend-item"><span class="wf-legend-swatch wf-swatch-rack"></span>Your Rack</span>
-        <span class="wf-legend-item"><span class="wf-legend-swatch wf-swatch-board"></span>On Board</span>
-        <span class="wf-legend-item"><span class="wf-legend-swatch wf-swatch-blank"></span>Blank ? (0 pts)</span>
+        <span class="wf-legend-item"><span class="wf-legend-text-rack">ABC</span> Rack</span>
+        <span class="wf-legend-item"><span class="wf-ch-board">A</span> On Board</span>
+        <span class="wf-legend-item"><span class="wf-ch-blank">?</span> Blank</span>
       </div>
     </div>
 
     <!-- Scrollable Results Area -->
     <div class="wf-results-wrap">
       <div class="wf-results-header">
-        <span id="wf-results-meta" class="wf-results-meta">Loading CSW21 dictionary…</span>
-        <div class="wf-sort-group" aria-label="Sort results">
-          <button type="button" data-wf-sort="score" onclick="wordFinder.setSort('score')" class="wf-sort-btn wf-sort-active">Score</button>
-          <button type="button" data-wf-sort="length" onclick="wordFinder.setSort('length')" class="wf-sort-btn">Length</button>
-          <button type="button" data-wf-sort="leave" onclick="wordFinder.setSort('leave')" class="wf-sort-btn">Smart Leave</button>
-        </div>
+        <span id="wf-results-meta" class="wf-results-meta">Loading US Scrabble dictionary…</span>
       </div>
       <div id="wf-results-list" class="wf-results-list score-scroll"></div>
     </div>
@@ -714,9 +709,9 @@
     </div>
   </div>
 
-  <script src="./js/dictionary.js"></script>
-  <script src="./js/wordfinder.js"></script>
-  <script src="./js/sync.js"></script>
+  <script src="./js/dictionary.js?v=6"></script>
+  <script src="./js/wordfinder.js?v=6"></script>
+  <script src="./js/sync.js?v=6"></script>
   <script>
     /* ==========================================================================
        1. SCRABBLE CONSTANTS & LETTER DISTRIBUTIONS
@@ -803,11 +798,24 @@
        ========================================================================== */
     function initPWA() {
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
-            console.warn('Service worker registration failed:', err);
+        const isLocalDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        if (isLocalDev) {
+          // Keep local dev preview free of stale service worker caches
+          Promise.all([
+            navigator.serviceWorker.getRegistrations().then((regs) =>
+              Promise.all(regs.map((r) => r.unregister())).then(() => regs.length > 0)
+            ),
+            ('caches' in window ? caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))) : Promise.resolve())
+          ]).then(([hadSw]) => {
+            if (hadSw) location.reload();
+          }).catch(() => {});
+        } else {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+              console.warn('Service worker registration failed:', err);
+            });
           });
-        });
+        }
       }
 
       // Listen for native PWA install prompt
@@ -1512,7 +1520,7 @@
 
       if (!scrabbleDict.loaded) {
         statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300';
-        statusBar.innerHTML = `<span>Loading CSW21 dictionary to check <strong>${escapeHtml(word)}</strong>…</span>`;
+        statusBar.innerHTML = `<span>Loading Scrabble dictionary to check <strong>${escapeHtml(word)}</strong>…</span>`;
         try {
           await scrabbleDict.load();
         } catch (_) {}
@@ -1526,8 +1534,8 @@
           statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700';
           statusBar.innerHTML = `
             <div class="truncate">
-              <span class="font-extrabold">✓ VALID CSW21:</span>
-              <span id="dict-def-inline" class="italic">${offlineGloss ? escapeHtml(offlineGloss.definition) : 'Official international Scrabble word.'}</span>
+              <span class="font-extrabold">✓ VALID:</span>
+              <span id="dict-def-inline" class="italic">${offlineGloss ? escapeHtml(offlineGloss.definition) : 'Official Merriam-Webster Scrabble word.'}</span>
             </div>
             <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
           `;
@@ -1542,7 +1550,7 @@
           statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-rose-100 dark:bg-rose-950/80 text-rose-900 dark:text-rose-200 border border-rose-300 dark:border-rose-700';
           statusBar.innerHTML = `
             <div>
-              <span class="font-extrabold">✕ NOT IN CSW21:</span> "${escapeHtml(word)}" is not a playable international Scrabble word.
+              <span class="font-extrabold">✕ NOT FOUND:</span> "${escapeHtml(word)}" is not in the Merriam-Webster (NWL) Scrabble dictionary.
             </div>
             <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
           `;
@@ -1553,7 +1561,7 @@
       // Emergency fallback if local dictionary failed to load
       statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700';
       statusBar.innerHTML = `
-        <div><span class="font-bold">Dictionary unavailable:</span> Reload the page to finish caching CSW21.</div>
+        <div><span class="font-bold">Dictionary unavailable:</span> Reload the page to finish caching the dictionary.</div>
         <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
       `;
     }
@@ -2400,8 +2408,8 @@
       const subtitle = document.getElementById('header-subtitle');
       if (subtitle) {
         subtitle.textContent = isPlayer
-          ? 'Player View • CSW21 Word Finder'
-          : 'Scorekeeper & CSW21 Word Finder';
+          ? 'Player View • Word Finder'
+          : 'Scorekeeper & Word Finder';
       }
 
       if (isPlayer) {
@@ -2682,19 +2690,18 @@
         getBoardWords: getPlayedBoardWords,
         isHostMode: () => !syncManager.isPlayerMode(),
         showToast,
-        onSendToScoreboard: ({ word, baseScore, isBingo }) => {
+        onSendToScoreboard: ({ word, isBingo }) => {
           setMainView('scoreboard');
           entryDraft.word = word;
-          entryDraft.basePoints = String(baseScore);
+          entryDraft.basePoints = '';
           entryDraft.bingo = Boolean(isBingo);
           wordInputEl.value = word;
-          pointsInputEl.value = String(baseScore);
+          pointsInputEl.value = '';
           document.getElementById('clear-word-btn').classList.remove('hidden');
           document.getElementById('bingo-hint-bar').classList.add('hidden');
           updateEntryPreviewUI();
           pointsInputEl.focus();
-          pointsInputEl.select();
-          showToast(`Loaded "${word}" — confirm or adjust points`, 'success');
+          showToast(`Loaded "${word}" — enter your board points`, 'success');
         }
       });
       wordFinder.init();
@@ -2723,17 +2730,17 @@
         });
       }
 
-      // Load compressed CSW21 dictionary asynchronously (cached offline by Service Worker)
-      scrabbleDict.load('./data/csw21.dat').then(() => {
+      // Load compressed North American Merriam-Webster (NWL) dictionary asynchronously
+      scrabbleDict.load('./data/nwl2023.dat').then(() => {
         const badge = document.getElementById('dict-ready-badge');
         if (badge) {
-          badge.innerHTML = `<span>CSW21</span><span>•</span><span>${scrabbleDict.wordCount.toLocaleString()} words</span>`;
+          badge.innerHTML = `<span>US Scrabble</span><span>•</span><span>${scrabbleDict.wordCount.toLocaleString()} words</span>`;
         }
         wordFinder.runSearchNow();
       }).catch((err) => {
-        console.warn('Could not load CSW21 dictionary:', err);
+        console.warn('Could not load Scrabble dictionary:', err);
         const badge = document.getElementById('dict-ready-badge');
-        if (badge) badge.textContent = 'CSW21 offline error';
+        if (badge) badge.textContent = 'Dictionary offline error';
       });
     });
   </script>

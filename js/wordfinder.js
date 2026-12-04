@@ -1,13 +1,13 @@
 /* ==========================================================================
-   SCRABBLE WORD FINDER UI CONTROLLER (CSW21 / OPEN-BOOK PLAY)
+   SCRABBLE WORD FINDER UI CONTROLLER (US / MERRIAM-WEBSTER NWL DICTIONARY)
    - Persistent private "My Rack" tray (stored locally per device)
-   - 3 Board Situation modes:
-       1. Find Words (Rack + Board Anchor Letters + Rescue Filters)
-       2. Board Slots (Visual pattern, gap finder & DL/TL/DW/TW scorer)
+   - 3 Board Situation modes (zero scoring clutter — pure word finding!):
+       1. Find Words (Rack + Board Anchor Letters + Quick Filters)
+       2. Board Slots (Visual pattern & gap finder)
        3. Hooks & Board (Front/back hooks, extensions & 2-letter parallels)
+   - Clean 2-3 column regular-text results sorted 2-letter counting up A-Z
    - Synced 1-tap "On the Board" chips from live game history
-   - Tap any result to expand definition, "Played It" rack cleanup, or
-     "Send to Scoreboard" (in Scorekeeper mode)
+   - Tap any word for definition, "Played It" rack cleanup, or Send Word
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -18,7 +18,6 @@
     K: 5, L: 1, M: 3, N: 1, O: 1, P: 3, Q: 10, R: 1, S: 1, T: 1,
     U: 1, V: 4, W: 4, X: 8, Y: 4, Z: 10, '?': 0
   };
-  const MULT_CYCLE = ['', 'DL', 'TL', 'DW', 'TW'];
 
   function esc(str) {
     return String(str)
@@ -39,6 +38,7 @@
 
       this.wf = this._loadPrivateState();
       this.expandedWord = null;
+      this.expandedLengths = new Set();
       this.lastResults = [];
       this.lastTotalMatches = 0;
       this.lastHookData = null;
@@ -56,8 +56,7 @@
         endsWith: '',
         showAdvanced: false,
         filter: 'all', // 'all' | 'bingos' | 'two' | 'qnou' | 'vowels' | 'highvalue'
-        sortBy: 'score', // 'score' | 'length' | 'leave'
-        slots: Array.from({ length: 7 }, () => ({ letter: '', mult: '' })),
+        slots: Array.from({ length: 7 }, () => ({ letter: '' })),
         lockStart: false,
         lockEnd: false,
         hookWord: ''
@@ -69,6 +68,8 @@
           const merged = { ...defaults, ...parsed };
           if (!Array.isArray(merged.slots) || merged.slots.length < 3) {
             merged.slots = defaults.slots;
+          } else {
+            merged.slots = merged.slots.map(s => ({ letter: (s && s.letter) || '' }));
           }
           return merged;
         }
@@ -161,7 +162,6 @@
       if (advPanel) advPanel.classList.toggle('hidden', !this.wf.showAdvanced);
       this._updateAdvancedIndicator();
       this._updateFilterButtons();
-      this._updateSortButtons();
       this._updateSlotLockButtons();
     }
 
@@ -219,17 +219,6 @@
       this.scheduleSearch(true);
     }
 
-    clearBoardFilters() {
-      this.wf.anchors = '';
-      this.wf.startsWith = '';
-      this.wf.contains = '';
-      this.wf.endsWith = '';
-      this.wf.filter = 'all';
-      this._syncInputsFromState();
-      this._savePrivateState();
-      this.scheduleSearch(true);
-    }
-
     renderRackTray() {
       const tray = document.getElementById('wf-rack-tray');
       const countEl = document.getElementById('wf-rack-count');
@@ -237,12 +226,8 @@
       if (!tray) return;
 
       const letters = this.wf.rack.split('');
-      if (countEl) {
-        countEl.textContent = `${letters.length}/7`;
-      }
-      if (clearBtn) {
-        clearBtn.classList.toggle('hidden', letters.length === 0);
-      }
+      if (countEl) countEl.textContent = `${letters.length}/7`;
+      if (clearBtn) clearBtn.classList.toggle('hidden', letters.length === 0);
 
       if (letters.length === 0) {
         tray.innerHTML = `<span class="wf-tray-empty">Type your rack tiles above (use <strong>?</strong> for blank tiles)</span>`;
@@ -313,6 +298,7 @@
       if (!['find', 'slots', 'hooks'].includes(tab)) return;
       this.wf.subTab = tab;
       this.expandedWord = null;
+      this.expandedLengths.clear();
       this._savePrivateState();
       this.renderSubTabVisibility();
       this.renderBoardWordChips();
@@ -339,6 +325,7 @@
 
     setFilter(filter) {
       this.wf.filter = filter;
+      this.expandedLengths.clear();
       this._updateFilterButtons();
       this._savePrivateState();
       this.scheduleSearch(true);
@@ -351,21 +338,17 @@
       });
     }
 
-    setSort(sortBy) {
-      this.wf.sortBy = sortBy;
-      this._updateSortButtons();
-      this._savePrivateState();
-      this.scheduleSearch(true);
+    expandLengthGroup(len) {
+      this.expandedLengths.add(Number(len));
+      this.runSearchNow();
     }
 
-    _updateSortButtons() {
-      document.querySelectorAll('[data-wf-sort]').forEach(btn => {
-        const active = btn.getAttribute('data-wf-sort') === this.wf.sortBy;
-        btn.classList.toggle('wf-sort-active', active);
-      });
+    jumpToLengthGroup(len) {
+      const el = document.getElementById(`wf-len-group-${len}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    // ---- Visual Board Slots (Tab 2) ----
+    // ---- Visual Board Slots (Tab 2 — Pure Pattern & Gap Finder) ----
     renderSlotsGrid() {
       const grid = document.getElementById('wf-slots-grid');
       const lenEl = document.getElementById('wf-slots-len');
@@ -375,7 +358,6 @@
 
       grid.innerHTML = this.wf.slots.map((slot, idx) => {
         const hasLetter = Boolean(slot.letter);
-        const multClass = slot.mult ? `wf-mult-${slot.mult.toLowerCase()}` : '';
         return `
           <div class="wf-slot-col">
             <input
@@ -393,14 +375,6 @@
               onkeydown="wordFinder.onSlotKeyDown(${idx}, event)"
               class="wf-slot-input ${hasLetter ? 'wf-slot-filled' : ''}"
             />
-            <button
-              type="button"
-              onclick="wordFinder.cycleSlotMultiplier(${idx})"
-              title="Tap to cycle bonus square (DL / TL / DW / TW)"
-              class="wf-slot-mult ${multClass}"
-            >
-              ${slot.mult || '·'}
-            </button>
           </div>
         `;
       }).join('');
@@ -413,7 +387,6 @@
       inputEl.classList.toggle('wf-slot-filled', Boolean(ch));
       this._savePrivateState();
 
-      // Auto-advance cursor to next square when a letter is typed
       if (ch && idx < this.wf.slots.length - 1) {
         const next = document.querySelector(`[data-slot-idx="${idx + 1}"]`);
         if (next) next.focus();
@@ -435,18 +408,9 @@
       }
     }
 
-    cycleSlotMultiplier(idx) {
-      const cur = this.wf.slots[idx].mult || '';
-      const nextIdx = (MULT_CYCLE.indexOf(cur) + 1) % MULT_CYCLE.length;
-      this.wf.slots[idx].mult = MULT_CYCLE[nextIdx];
-      this._savePrivateState();
-      this.renderSlotsGrid();
-      this.scheduleSearch(true);
-    }
-
     addSlot() {
       if (this.wf.slots.length >= 15) return;
-      this.wf.slots.push({ letter: '', mult: '' });
+      this.wf.slots.push({ letter: '' });
       this._savePrivateState();
       this.renderSlotsGrid();
       this.scheduleSearch(true);
@@ -461,7 +425,7 @@
     }
 
     clearSlots() {
-      this.wf.slots = this.wf.slots.map(() => ({ letter: '', mult: '' }));
+      this.wf.slots = this.wf.slots.map(() => ({ letter: '' }));
       this.wf.lockStart = false;
       this.wf.lockEnd = false;
       this._savePrivateState();
@@ -485,7 +449,7 @@
       if (endBtn) endBtn.classList.toggle('wf-pill-active', this.wf.lockEnd);
     }
 
-    // ---- Search Execution ----
+    // ---- Search Execution (Always Sorted 2->15 Alphabetical) ----
     scheduleSearch(immediate = false) {
       if (this._searchTimer) clearTimeout(this._searchTimer);
       if (immediate) {
@@ -501,8 +465,8 @@
       if (!container) return;
 
       if (!this.dict.loaded) {
-        if (statusEl) statusEl.textContent = 'Loading CSW21 dictionary (279k words)…';
-        container.innerHTML = `<div class="wf-empty-state">Loading official CSW21 Scrabble dictionary…</div>`;
+        if (statusEl) statusEl.textContent = 'Loading Merriam-Webster Scrabble dictionary…';
+        container.innerHTML = `<div class="wf-empty-state">Loading official US Scrabble dictionary…</div>`;
         return;
       }
 
@@ -520,8 +484,8 @@
           if (statusEl) statusEl.textContent = 'Enter your rack tiles and place board letters in slots';
           container.innerHTML = `
             <div class="wf-empty-state">
-              <div class="wf-empty-title">Visual Board Slot Builder</div>
-              <p>Type letters from the board into any squares above (leave blank squares for your rack), and tap <strong>·</strong> beneath a square to mark <strong>DL / TL / DW / TW</strong> bonus squares.</p>
+              <div class="wf-empty-title">Board Pattern &amp; Gap Finder</div>
+              <p>Type letters already on the board into any squares above (leave blank squares for your rack) to find every word that fits.</p>
             </div>`;
           return;
         }
@@ -529,18 +493,16 @@
           rack: this.wf.rack,
           lockStart: this.wf.lockStart,
           lockEnd: this.wf.lockEnd,
-          sortBy: this.wf.sortBy,
-          limit: 150
+          sortBy: 'lenAlpha'
         });
       } else {
-        // Tab 1: Find Words
         const browsingCheatSheet = !this.wf.rack && (this.wf.filter === 'two' || this.wf.filter === 'qnou');
         if (!this.wf.rack && !this.wf.anchors && !this.wf.startsWith && !this.wf.contains && !this.wf.endsWith && !browsingCheatSheet) {
-          if (statusEl) statusEl.textContent = `CSW21 Ready • ${this.dict.wordCount.toLocaleString()} words`;
+          if (statusEl) statusEl.textContent = `US Scrabble (NWL) • ${this.dict.wordCount.toLocaleString()} words`;
           container.innerHTML = `
             <div class="wf-empty-state">
               <div class="wf-empty-title">Ready to Find Words</div>
-              <p>Type your tiles in <strong>My Rack</strong> above, optionally add a board letter to play through, or tap <strong>2-Letter</strong> / <strong>Q no U</strong> to browse handy CSW21 lists.</p>
+              <p>Type your tiles in <strong>My Rack</strong> above, optionally add a board letter to play through, or tap <strong>2-Letter</strong> / <strong>Q no U</strong> to browse handy lists.</p>
             </div>`;
           return;
         }
@@ -551,8 +513,7 @@
           contains: this.wf.contains,
           endsWith: this.wf.endsWith,
           filter: this.wf.filter,
-          sortBy: this.wf.sortBy,
-          limit: 150
+          sortBy: 'lenAlpha'
         });
       }
 
@@ -561,78 +522,119 @@
       this.lastTotalMatches = out.totalMatches;
 
       if (statusEl) {
-        const shownNote = out.totalMatches > out.results.length
-          ? `Showing top ${out.results.length} of ${out.totalMatches.toLocaleString()}`
-          : `${out.totalMatches.toLocaleString()} ${out.totalMatches === 1 ? 'word' : 'words'}`;
-        statusEl.textContent = `${shownNote} • ${elapsed}ms`;
+        statusEl.textContent = `${out.totalMatches.toLocaleString()} ${out.totalMatches === 1 ? 'word' : 'words'} • A–Z by length • ${elapsed}ms`;
       }
 
       if (out.results.length === 0) {
         container.innerHTML = `
           <div class="wf-empty-state">
-            <div class="wf-empty-title">No Matching CSW21 Words</div>
+            <div class="wf-empty-title">No Matching Scrabble Words</div>
             <p>Try clearing a board filter, adding a different board anchor letter, or checking your rack tiles.</p>
           </div>`;
         return;
       }
 
-      container.innerHTML = out.results.map((item, idx) => this._renderResultCard(item, idx)).join('');
+      container.innerHTML = this._renderGroupedByLength(out.results);
     }
 
-    _renderResultCard(item, idx) {
-      const isExpanded = this.expandedWord === item.word;
-      const tilesHtml = item.tiles.map(t => {
-        const cls = t.src === 'board'
-          ? 'wf-res-tile wf-res-board'
-          : t.src === 'blank'
-            ? 'wf-res-tile wf-res-blank'
-            : 'wf-res-tile wf-res-rack';
-        const multBadge = t.mult ? `<span class="wf-res-mult wf-mult-${t.mult.toLowerCase()}">${t.mult}</span>` : '';
+    _formatWordText(item) {
+      let html = '';
+      for (let i = 0; i < item.tiles.length; i++) {
+        const t = item.tiles[i];
+        if (t.src === 'board') {
+          html += `<span class="wf-ch-board">${t.ch}</span>`;
+        } else if (t.src === 'blank') {
+          html += `<span class="wf-ch-blank">${t.ch}</span>`;
+        } else {
+          html += t.ch;
+        }
+      }
+      return html;
+    }
+
+    _renderGroupedByLength(results) {
+      const groups = new Map();
+      for (let i = 0; i < results.length; i++) {
+        const item = results[i];
+        const len = item.word.length;
+        if (!groups.has(len)) groups.set(len, []);
+        groups.get(len).push(item);
+      }
+
+      const sortedLengths = Array.from(groups.keys()).sort((a, b) => a - b);
+
+      const jumpBar = sortedLengths.length > 1
+        ? `<div class="wf-len-jump-bar score-scroll">
+            ${sortedLengths.map(len => {
+              const arr = groups.get(len);
+              const hasBingo = arr.some(x => x.isBingo);
+              return `
+                <button type="button" onclick="wordFinder.jumpToLengthGroup(${len})" class="wf-len-jump-pill ${hasBingo ? 'wf-len-jump-bingo' : ''}">
+                  ${len}L <span class="wf-len-jump-cnt">${arr.length}</span>${hasBingo ? '★' : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>`
+        : '';
+
+      const sectionsHtml = sortedLengths.map(len => {
+        const arr = groups.get(len);
+        const hasBingo = arr.some(x => x.isBingo);
+        const isExpandedLen = this.expandedLengths.has(len);
+        const cap = isExpandedLen ? arr.length : 72;
+        const visible = arr.slice(0, cap);
+        const remaining = arr.length - visible.length;
+        const colClass = len <= 5 ? 'wf-word-grid wf-cols-3' : 'wf-word-grid wf-cols-2';
+
+        const cellsHtml = visible.map(item => this._renderWordCell(item)).join('');
+        const moreBtn = remaining > 0
+          ? `<button type="button" onclick="wordFinder.expandLengthGroup(${len})" class="wf-show-more-btn">
+               Show ${remaining} more ${len}-letter words
+             </button>`
+          : '';
+
         return `
-          <span class="${cls}">
-            <span>${t.ch}</span>
-            <span class="wf-res-pt">${t.src === 'blank' ? '0' : (LETTER_PTS[t.ch] || 0)}</span>
-            ${multBadge}
-          </span>
+          <div id="wf-len-group-${len}" class="wf-len-section">
+            <div class="wf-len-header">
+              <span>${len}-Letter Words ${hasBingo ? '<span class="wf-bingo-pill">★ 7-TILE</span>' : ''}</span>
+              <span class="wf-len-count">${arr.length}</span>
+            </div>
+            <div class="${colClass}">
+              ${cellsHtml}
+            </div>
+            ${moreBtn}
+          </div>
         `;
       }).join('');
 
-      const bingoPill = item.isBingo ? `<span class="wf-bingo-pill">★ BINGO</span>` : '';
-      const wordMultPill = item.wordMult && item.wordMult > 1 ? `<span class="wf-wmult-pill">${item.wordMult}×W</span>` : '';
-      const leavePill = (this.wf.sortBy === 'leave' && this.wf.rack.length > 0)
-        ? `<span class="wf-leave-pill" title="Rack leave quality">Leave ${item.leaveScore >= 0 ? '+' : ''}${item.leaveScore}</span>`
-        : '';
+      return jumpBar + sectionsHtml;
+    }
 
-      const detailHtml = isExpanded ? this._renderExpandedDetails(item) : '';
+    _renderWordCell(item) {
+      const isExpanded = this.expandedWord === item.word;
+      const bingoStar = item.isBingo ? `<span class="wf-cell-star" title="Uses all 7 rack tiles">★</span>` : '';
 
-      return `
-        <div class="wf-result-card ${item.isBingo ? 'wf-result-bingo' : ''} ${isExpanded ? 'wf-result-open' : ''}">
-          <button
-            type="button"
-            onclick="wordFinder.toggleExpandWord('${esc(item.word)}')"
-            class="wf-result-row"
-          >
-            <div class="wf-result-tiles-wrap">
-              <div class="wf-result-tiles">${tilesHtml}</div>
-              <div class="wf-result-badges">${bingoPill}${wordMultPill}${leavePill}</div>
-            </div>
-            <div class="wf-result-score">
-              <span class="wf-score-num">${item.score}</span>
-              <span class="wf-score-lbl">pts</span>
-            </div>
-          </button>
-          ${detailHtml}
-        </div>
+      const cellBtn = `
+        <button
+          type="button"
+          onclick="wordFinder.toggleExpandWord('${esc(item.word)}')"
+          class="wf-word-cell ${item.isBingo ? 'wf-cell-bingo' : ''} ${isExpanded ? 'wf-cell-open' : ''}"
+        >
+          <span class="wf-cell-word">${this._formatWordText(item)}</span>
+          ${bingoStar}
+        </button>
       `;
+
+      if (!isExpanded) return cellBtn;
+      return cellBtn + this._renderExpandedDetails(item);
     }
 
     _renderExpandedDetails(item) {
       const cached = this.dict.getOfflineGloss(item.word);
       const defBody = cached
-        ? `<span class="wf-def-pos">${esc(cached.partOfSpeech || 'CSW21')}</span> ${esc(cached.definition)}`
+        ? `<span class="wf-def-pos">${esc(cached.partOfSpeech || 'Scrabble')}</span> ${esc(cached.definition)}`
         : `<span class="wf-def-loading">Looking up definition…</span>`;
 
-      // Compute remaining rack preview
       let remText = '';
       if (this.wf.rack.length > 0 && item.rackTilesUsed && item.rackTilesUsed.length > 0) {
         const rem = this._computeRemainingRack(item.rackTilesUsed);
@@ -642,8 +644,8 @@
       }
 
       const sendBtn = this.isHostMode()
-        ? `<button type="button" onclick="wordFinder.sendWordToScoreboard('${esc(item.word)}', ${item.baseScore}, ${item.isBingo})" class="wf-act-btn wf-act-primary">
-             + Send to Scoreboard
+        ? `<button type="button" onclick="wordFinder.sendWordToScoreboard('${esc(item.word)}', ${item.isBingo})" class="wf-act-btn wf-act-primary">
+             + Send Word to Scoreboard
            </button>`
         : '';
 
@@ -653,8 +655,20 @@
            </button>`
         : '';
 
+      const badges = [];
+      if (item.isBingo) badges.push(`<span class="wf-bingo-pill">★ 7-TILE BINGO</span>`);
+      if (item.blanksUsed > 0) badges.push(`<span class="wf-blank-note">Uses ${item.blanksUsed} blank</span>`);
+
       return `
-        <div class="wf-result-detail">
+        <div class="wf-inline-detail">
+          <div class="wf-inline-detail-top">
+            <div class="wf-inline-detail-word">
+              <strong>${this._formatWordText(item)}</strong>
+              ${badges.join(' ')}
+            </div>
+            <button type="button" onclick="wordFinder.toggleExpandWord('${esc(item.word)}')" aria-label="Close details" class="wf-inline-close">✕</button>
+          </div>
+
           <div id="wf-def-box-${esc(item.word)}" class="wf-def-box">${defBody}</div>
           ${remText ? `<div class="wf-rem-rack">${remText}</div>` : ''}
           <div class="wf-detail-actions">
@@ -685,9 +699,9 @@
       const box = document.getElementById(`wf-def-box-${word}`);
       if (!box) return;
       if (def && def.definition) {
-        box.innerHTML = `<span class="wf-def-pos">${esc(def.partOfSpeech || 'CSW21')}</span> ${esc(def.definition)}`;
+        box.innerHTML = `<span class="wf-def-pos">${esc(def.partOfSpeech || 'Scrabble')}</span> ${esc(def.definition)}`;
       } else {
-        box.innerHTML = `<span class="wf-def-pos">CSW21 Valid</span> Official international Scrabble word (connect online for full definition).`;
+        box.innerHTML = `<span class="wf-def-pos">Valid Word</span> Official Merriam-Webster Scrabble word (connect online for definition).`;
       }
     }
 
@@ -721,8 +735,8 @@
       );
     }
 
-    sendWordToScoreboard(word, baseScore, isBingo) {
-      this.onSendToScoreboard({ word, baseScore, isBingo });
+    sendWordToScoreboard(word, isBingo) {
+      this.onSendToScoreboard({ word, isBingo });
     }
 
     // ---- Hooks & Board View (Tab 3) ----
@@ -732,13 +746,13 @@
         if (statusEl) statusEl.textContent = 'Tap any played word chip above or type a board word';
         container.innerHTML = `
           <div class="wf-empty-state">
-            <div class="wf-empty-title">Hook & Extension Explorer</div>
+            <div class="wf-empty-title">Hook &amp; Extension Explorer</div>
             <p>Type any word currently on the board—or tap one of the <strong>On board</strong> chips above—to see front/back hooks, extensions with your rack, and parallel 2-letter plays.</p>
           </div>`;
         return;
       }
 
-      const data = this.dict.exploreHooks(boardWord, this.wf.rack, 80);
+      const data = this.dict.exploreHooks(boardWord, this.wf.rack, 150);
       this.lastHookData = data;
       this.lastResults = data.extensions;
 
@@ -747,13 +761,13 @@
       }
 
       const renderHookChips = (hooks, prefix) => {
-        if (hooks.length === 0) return `<span class="wf-none-text">None in CSW21</span>`;
+        if (hooks.length === 0) return `<span class="wf-none-text">None</span>`;
         return hooks.map(h => `
           <button
             type="button"
             onclick="wordFinder.inspectBoardWord('${esc(h.word)}')"
             class="wf-hook-chip ${h.inRack ? 'wf-hook-inrack' : ''}"
-            title="${esc(h.word)} (${h.pts} pts)${h.inRack ? ' — you have this tile!' : ''}"
+            title="${esc(h.word)}${h.inRack ? ' — you have this tile!' : ''}"
           >
             <span class="wf-hook-letter">${prefix ? h.letter + '·' : '·' + h.letter}</span>
             <span class="wf-hook-word">${esc(h.word)}</span>
@@ -774,7 +788,7 @@
 
       const extHtml = data.extensions.length === 0
         ? `<div class="wf-none-text" style="padding:8px 0;">No longer extensions found with current rack tiles.</div>`
-        : data.extensions.map((item, idx) => this._renderResultCard(item, idx)).join('');
+        : this._renderGroupedByLength(data.extensions);
 
       container.innerHTML = `
         <div class="wf-hooks-sections">
@@ -782,7 +796,7 @@
             <div class="wf-hook-header">
               <span class="wf-hook-target">${esc(boardWord)}</span>
               <span class="wf-valid-pill ${data.isValidWord ? 'wf-valid-yes' : 'wf-valid-no'}">
-                ${data.isValidWord ? '✓ Valid CSW21' : 'Not standalone word'}
+                ${data.isValidWord ? '✓ Valid Word' : 'Not standalone word'}
               </span>
             </div>
 
@@ -798,7 +812,7 @@
           </div>
 
           <div class="wf-hook-card">
-            <div class="wf-hook-label">Parallel 2-Letter Cross Combos ${this.wf.rack ? '(from your rack)' : '(all CSW21)'}</div>
+            <div class="wf-hook-label">Parallel 2-Letter Cross Combos ${this.wf.rack ? '(from your rack)' : '(all US Scrabble)'}</div>
             <div class="wf-parallel-list">${parallelHtml}</div>
           </div>
 
