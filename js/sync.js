@@ -10,9 +10,8 @@
 
   const SYNC_CONFIG_KEY = 'scrabble_sync_config_v1';
 
-  // Optional: Carl can paste his Firebase RTDB URL here once so every phone
-  // only needs a short Room Code (e.g. "FAMILY"). Leave blank to configure in-app.
-  const DEFAULT_FIREBASE_URL = '';
+  // Pre-configured Firebase Realtime Database URL for Carl & family
+  const DEFAULT_FIREBASE_URL = 'https://scrabble-scorekeeper-9949c-default-rtdb.firebaseio.com';
 
   function generateDeviceId() {
     return 'dev_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -159,10 +158,13 @@
       if (!this.config.dbUrl || !this.config.roomCode) return '';
       const base = window.location.origin + window.location.pathname;
       const params = new URLSearchParams({
-        db: this.config.dbUrl,
         room: this.config.roomCode,
         role
       });
+      // Only include db= in the link if using a custom non-default database
+      if (this.config.dbUrl !== normalizeDbUrl(DEFAULT_FIREBASE_URL)) {
+        params.set('db', this.config.dbUrl);
+      }
       return `${base}?${params.toString()}`;
     }
 

@@ -605,17 +605,8 @@
           </div>
         </div>
 
-        <!-- Firebase Database URL + Room Code -->
+        <!-- Room Code Input -->
         <div class="space-y-2.5">
-          <div>
-            <label for="sync-db-url-input" class="block font-bold uppercase tracking-wider text-[10px] text-stone-500 dark:text-stone-400 mb-1">Firebase Realtime Database URL</label>
-            <input
-              id="sync-db-url-input"
-              type="url"
-              placeholder="https://your-project-default-rtdb.firebaseio.com"
-              class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 font-mono text-xs"
-            />
-          </div>
           <div>
             <label for="sync-room-code-input" class="block font-bold uppercase tracking-wider text-[10px] text-stone-500 dark:text-stone-400 mb-1">Shared Room Code (e.g. FAMILY)</label>
             <div class="flex items-center gap-1.5">
@@ -630,6 +621,19 @@
               <button type="button" onclick="randomizeRoomCode()" class="px-3 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 font-bold text-xs shrink-0">Random</button>
             </div>
           </div>
+
+          <details class="sync-guide-box">
+            <summary class="font-bold cursor-pointer text-stone-600 dark:text-stone-300">Advanced: Sync Server URL (pre-configured ✓)</summary>
+            <div class="mt-2">
+              <label for="sync-db-url-input" class="block font-bold uppercase tracking-wider text-[10px] text-stone-500 dark:text-stone-400 mb-1">Firebase Realtime Database URL</label>
+              <input
+                id="sync-db-url-input"
+                type="url"
+                placeholder="https://your-project-default-rtdb.firebaseio.com"
+                class="w-full px-3 py-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 font-mono text-xs"
+              />
+            </div>
+          </details>
         </div>
 
         <!-- Share Invite Link (Shown once DB URL & Room Code are set) -->
@@ -2565,9 +2569,9 @@
       const dbUrl = normalizeFirebaseDbUrl(dbRaw);
       const roomCode = normalizeScrabbleRoomCode(roomRaw);
 
-      // Allow switching between Scorekeeper and Player View even without Firebase configured
-      if (!dbRaw && !roomRaw) {
-        await syncManager.configure({ dbUrl: '', roomCode: '', role: modalDraftRole, enabled: false });
+      // Allow switching between Scorekeeper and Player View locally if Room Code is empty
+      if (!roomRaw) {
+        await syncManager.configure({ dbUrl: dbUrl || syncManager.config.dbUrl, roomCode: '', role: modalDraftRole, enabled: false });
         applyDeviceRoleUI();
         closeModal('sync-modal');
         showToast(modalDraftRole === 'player' ? 'Switched to Player View (local)' : 'Switched to Scorekeeper View', 'success');
@@ -2619,12 +2623,16 @@
       const dbUrl = normalizeFirebaseDbUrl(document.getElementById('sync-db-url-input').value);
       const roomCode = normalizeScrabbleRoomCode(document.getElementById('sync-room-code-input').value);
       if (!dbUrl || !roomCode) {
-        showToast('Save your Firebase URL and Room Code first', 'warning');
+        showToast('Enter a Room Code first', 'warning');
         return;
       }
-      const base = window.location.origin + window.location.pathname;
-      const params = new URLSearchParams({ db: dbUrl, room: roomCode, role: 'player' });
-      const link = `${base}?${params.toString()}`;
+      const prevDb = syncManager.config.dbUrl;
+      const prevRoom = syncManager.config.roomCode;
+      syncManager.config.dbUrl = dbUrl;
+      syncManager.config.roomCode = roomCode;
+      const link = syncManager.buildInviteLink('player');
+      syncManager.config.dbUrl = prevDb;
+      syncManager.config.roomCode = prevRoom;
 
       if (navigator.share) {
         navigator.share({

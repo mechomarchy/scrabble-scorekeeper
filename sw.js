@@ -1,4 +1,4 @@
-const CACHE_NAME = 'scrabble-keeper-v2';
+const CACHE_NAME = 'scrabble-keeper-v3';
 
 const CORE_ASSETS = [
   './',
