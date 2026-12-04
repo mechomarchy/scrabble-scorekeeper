@@ -19,7 +19,7 @@
 
   <!-- Local Compiled Stylesheets (100% offline-ready) -->
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./app.css?v=6" />
+  <link rel="stylesheet" href="./app.css?v=7" />
 
   <!-- Optional Google Fonts: Inter & JetBrains Mono (cached by Service Worker, safe offline fallback) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -709,9 +709,9 @@
     </div>
   </div>
 
-  <script src="./js/dictionary.js?v=6"></script>
-  <script src="./js/wordfinder.js?v=6"></script>
-  <script src="./js/sync.js?v=6"></script>
+  <script src="./js/dictionary.js?v=7"></script>
+  <script src="./js/wordfinder.js?v=7"></script>
+  <script src="./js/sync.js?v=7"></script>
   <script>
     /* ==========================================================================
        1. SCRABBLE CONSTANTS & LETTER DISTRIBUTIONS
@@ -2670,9 +2670,32 @@
       initPWA();
       loadState();
 
+      function loadWordIntoScoreboardDock(word, isBingo, fromRemote = false) {
+        setMainView('scoreboard');
+        entryDraft.word = word;
+        entryDraft.basePoints = '';
+        entryDraft.bingo = Boolean(isBingo);
+        wordInputEl.value = word;
+        pointsInputEl.value = '';
+        document.getElementById('clear-word-btn').classList.remove('hidden');
+        document.getElementById('bingo-hint-bar').classList.add('hidden');
+        updateEntryPreviewUI();
+        pointsInputEl.focus();
+        const activeName = (state.players[state.activePlayerIndex] || state.players[0]).name;
+        showToast(
+          fromRemote
+            ? `Word "${word}" sent to Scoreboard for ${activeName} — enter points!`
+            : `Played "${word}" — enter your board points`,
+          'success'
+        );
+      }
+
       syncManager = new ScrabbleSyncManager({
         getLocalSharedState: getSharedGamePayload,
         onStatusChange: updateSyncStatusUI,
+        onPendingPlay: (pending) => {
+          loadWordIntoScoreboardDock(pending.word, pending.isBingo, true);
+        },
         onRemoteState: (remote) => {
           state.players = remote.players;
           state.activePlayerIndex = remote.activePlayerIndex;
@@ -2690,18 +2713,28 @@
         getBoardWords: getPlayedBoardWords,
         isHostMode: () => !syncManager.isPlayerMode(),
         showToast,
-        onSendToScoreboard: ({ word, isBingo }) => {
-          setMainView('scoreboard');
-          entryDraft.word = word;
-          entryDraft.basePoints = '';
-          entryDraft.bingo = Boolean(isBingo);
-          wordInputEl.value = word;
-          pointsInputEl.value = '';
-          document.getElementById('clear-word-btn').classList.remove('hidden');
-          document.getElementById('bingo-hint-bar').classList.add('hidden');
-          updateEntryPreviewUI();
-          pointsInputEl.focus();
-          showToast(`Loaded "${word}" — enter your board points`, 'success');
+        onSendToScoreboard: async ({ word, isBingo, remainingRack }) => {
+          if (!syncManager.isPlayerMode()) {
+            loadWordIntoScoreboardDock(word, isBingo, false);
+            return;
+          }
+
+          // Player Mode (Mom / Sister): send word live to Scorekeeper's phone!
+          if (syncManager.isConfigured()) {
+            const res = await syncManager.sendPendingPlay({ word, isBingo });
+            if (res && res.ok) {
+              showToast(`Played "${word}" & sent to Scoreboard!`, 'success');
+            } else {
+              showToast(`Played "${word}" (rack updated — offline, tell Scorekeeper)`, 'warning');
+            }
+          } else {
+            showToast(
+              remainingRack
+                ? `Played "${word}" — rack updated (${remainingRack})`
+                : `Played "${word}" — rack cleared!`,
+              'success'
+            );
+          }
         }
       });
       wordFinder.init();

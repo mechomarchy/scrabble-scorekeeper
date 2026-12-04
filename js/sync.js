@@ -50,6 +50,7 @@
   class ScrabbleSyncManager {
     constructor(callbacks = {}) {
       this.onRemoteState = callbacks.onRemoteState || (() => {});
+      this.onPendingPlay = callbacks.onPendingPlay || (() => {});
       this.onStatusChange = callbacks.onStatusChange || (() => {});
       this.getLocalSharedState = callbacks.getLocalSharedState || (() => null);
 
@@ -58,6 +59,7 @@
       this.statusMessage = 'Local device only';
       this.lastSyncAt = null;
       this.localRevision = 0;
+      this._lastHandledPendingId = this._loadLastPendingId();
 
       this._eventSource = null;
       this._pushTimer = null;
@@ -98,6 +100,72 @@
       try {
         localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(this.config));
       } catch (_) {}
+    }
+
+    _loadLastPendingId() {
+      try {
+        return localStorage.getItem('scrabble_last_pending_id_v1') || '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    _saveLastPendingId(id) {
+      this._lastHandledPendingId = id || '';
+      try {
+        localStorage.setItem('scrabble_last_pending_id_v1', this._lastHandledPendingId);
+      } catch (_) {}
+    }
+
+    getPendingPlayUrl() {
+      if (!this.config.dbUrl || !this.config.roomCode) return '';
+      return `${this.config.dbUrl}/scrabble_rooms/${encodeURIComponent(this.config.roomCode)}/pendingPlay.json`;
+    }
+
+    async sendPendingPlay({ word, isBingo = false }) {
+      if (!this.isConfigured()) return { ok: false, localOnly: true };
+      const url = this.getPendingPlayUrl();
+      if (!url) return { ok: false, localOnly: true };
+
+      const payload = {
+        id: 'pp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        word: (word || '').toUpperCase().replace(/[^A-Z]/g, ''),
+        isBingo: Boolean(isBingo),
+        sentAt: Date.now(),
+        sentBy: this.config.deviceId
+      };
+      if (!payload.word) return { ok: false };
+
+      try {
+        const res = await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+        return { ok: true, payload };
+      } catch (_) {
+        return { ok: false, error: 'Offline' };
+      }
+    }
+
+    async clearPendingPlay() {
+      const url = this.getPendingPlayUrl();
+      if (!url || !this.isConfigured()) return;
+      try {
+        await fetch(url, { method: 'DELETE' });
+      } catch (_) {}
+    }
+
+    _maybeDeliverPendingPlay(pending) {
+      if (this.config.role !== 'host') return;
+      if (!pending || !pending.id || !pending.word) return;
+      if (pending.sentBy === this.config.deviceId) return;
+      if (pending.id === this._lastHandledPendingId) return;
+
+      this._saveLastPendingId(pending.id);
+      this.onPendingPlay(pending);
+      this.clearPendingPlay();
     }
 
     /**
@@ -333,7 +401,9 @@
           try {
             const payload = JSON.parse(evt.data);
             this.lastSyncAt = Date.now();
-            if (payload && payload.path === '/' && payload.data && Array.isArray(payload.data.players)) {
+            if (payload && payload.path === '/pendingPlay') {
+              if (payload.data) this._maybeDeliverPendingPlay(payload.data);
+            } else if (payload && payload.path === '/' && payload.data && Array.isArray(payload.data.players)) {
               this._handleIncomingData(payload.data);
             } else if (payload && payload.path && payload.path !== '/') {
               // Sub-path update — fetch clean full snapshot
@@ -379,7 +449,11 @@
     }
 
     _handleIncomingData(data) {
-      if (!data || !Array.isArray(data.players) || data.players.length < 2) return;
+      if (!data) return;
+      if (data.pendingPlay) {
+        this._maybeDeliverPendingPlay(data.pendingPlay);
+      }
+      if (!Array.isArray(data.players) || data.players.length < 2) return;
 
       // Ignore our own echoes
       const rev = Number(data.revision) || 0;

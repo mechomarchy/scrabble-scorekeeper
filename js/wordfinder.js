@@ -643,17 +643,11 @@
           : `Uses <strong>all</strong> your rack tiles!`;
       }
 
-      const sendBtn = this.isHostMode()
-        ? `<button type="button" onclick="wordFinder.sendWordToScoreboard('${esc(item.word)}', ${item.isBingo})" class="wf-act-btn wf-act-primary">
-             + Send Word to Scoreboard
-           </button>`
-        : '';
-
-      const playedBtn = (this.wf.rack.length > 0 && item.rackTilesUsed && item.rackTilesUsed.length > 0)
-        ? `<button type="button" onclick="wordFinder.markWordPlayed('${esc(item.word)}')" class="wf-act-btn wf-act-amber">
-             ✓ Played It (Update Rack)
-           </button>`
-        : '';
+      const playBtn = `
+        <button type="button" onclick="wordFinder.playWord('${esc(item.word)}')" class="wf-act-btn wf-act-primary">
+          ✓ Play Word
+        </button>
+      `;
 
       const badges = [];
       if (item.isBingo) badges.push(`<span class="wf-bingo-pill">★ 7-TILE BINGO</span>`);
@@ -672,8 +666,7 @@
           <div id="wf-def-box-${esc(item.word)}" class="wf-def-box">${defBody}</div>
           ${remText ? `<div class="wf-rem-rack">${remText}</div>` : ''}
           <div class="wf-detail-actions">
-            ${playedBtn}
-            ${sendBtn}
+            ${playBtn}
             <button type="button" onclick="wordFinder.inspectBoardWord('${esc(item.word)}')" class="wf-act-btn wf-act-subtle">
               Explore Hooks
             </button>
@@ -714,29 +707,25 @@
       return rem.join('');
     }
 
-    markWordPlayed(word) {
+    playWord(word) {
       const item = this.lastResults.find(r => r.word === word)
         || (this.lastHookData && this.lastHookData.extensions.find(r => r.word === word));
-      if (!item || !item.rackTilesUsed) return;
+      const isBingo = Boolean(item && item.isBingo);
+      let remaining = this.wf.rack;
 
-      const remaining = this._computeRemainingRack(item.rackTilesUsed);
-      this.wf.rack = remaining;
+      // Automatically remove only the rack tiles used by this word
+      if (item && item.rackTilesUsed && item.rackTilesUsed.length > 0 && this.wf.rack.length > 0) {
+        remaining = this._computeRemainingRack(item.rackTilesUsed);
+        this.wf.rack = remaining;
+        const input = document.getElementById('wf-rack-input');
+        if (input) input.value = remaining;
+        this._savePrivateState();
+        this.renderRackTray();
+      }
+
       this.expandedWord = null;
-
-      const input = document.getElementById('wf-rack-input');
-      if (input) input.value = remaining;
-
-      this._savePrivateState();
-      this.renderRackTray();
       this.runSearchNow();
-      this.showToast(
-        remaining ? `Rack updated — remaining: ${remaining}` : 'All rack tiles cleared! Draw new tiles.',
-        'success'
-      );
-    }
-
-    sendWordToScoreboard(word, isBingo) {
-      this.onSendToScoreboard({ word, isBingo });
+      this.onSendToScoreboard({ word, isBingo, remainingRack: remaining });
     }
 
     // ---- Hooks & Board View (Tab 3) ----
