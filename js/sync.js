@@ -1,14 +1,15 @@
 /* ==========================================================================
-   LIVE TWO-TO-FOUR PHONE SYNC ENGINE (FIREBASE REALTIME DATABASE REST + SSE)
+   LIVE MULTI-PHONE SYNC ENGINE (FIREBASE REALTIME DATABASE REST + SSE)
+   - Symmetric peer sync: every phone (2–4 players) has the exact same UI
+     and can play words, log points, undo, edit, or end the game live!
    - Zero external SDK / zero build step — pure fetch() + native EventSource
-   - Supports 1 Scorekeeper (Host) + 1 to 3 Players (Mom, Sister, etc.)
    - Automatically reconnects when mobile phones wake from sleep
-   - Gracefully falls back to 100% local offline mode when unconfigured/offline
+   - Gracefully works 100% locally offline when unconfigured or offline
    ========================================================================== */
 (function (global) {
   'use strict';
 
-  const SYNC_CONFIG_KEY = 'scrabble_sync_config_v1';
+  const SYNC_CONFIG_KEY = 'scrabble_sync_config_v2';
 
   // Pre-configured Firebase Realtime Database URL for Carl & family
   const DEFAULT_FIREBASE_URL = 'https://scrabble-scorekeeper-9949c-default-rtdb.firebaseio.com';
@@ -31,7 +32,6 @@
     if (!s) return '';
     if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
     s = s.replace(/\/+$/, '');
-    // Strip trailing .json or path if user accidentally copied a sub-path
     try {
       const u = new URL(s);
       if (u.protocol !== 'https:' && u.hostname !== 'localhost' && u.hostname !== '127.0.0.1') {
@@ -50,7 +50,6 @@
   class ScrabbleSyncManager {
     constructor(callbacks = {}) {
       this.onRemoteState = callbacks.onRemoteState || (() => {});
-      this.onPendingPlay = callbacks.onPendingPlay || (() => {});
       this.onStatusChange = callbacks.onStatusChange || (() => {});
       this.getLocalSharedState = callbacks.getLocalSharedState || (() => null);
 
@@ -59,7 +58,6 @@
       this.statusMessage = 'Local device only';
       this.lastSyncAt = null;
       this.localRevision = 0;
-      this._lastHandledPendingId = this._loadLastPendingId();
 
       this._eventSource = null;
       this._pushTimer = null;
@@ -75,20 +73,19 @@
       const defaults = {
         dbUrl: normalizeDbUrl(DEFAULT_FIREBASE_URL),
         roomCode: '',
-        role: 'host', // 'host' (Scorekeeper) | 'player' (Mom/Sister)
         enabled: false,
         deviceId: generateDeviceId()
       };
       try {
-        const raw = localStorage.getItem(SYNC_CONFIG_KEY);
+        // Also migrate seamlessly from v1 config if present
+        const raw = localStorage.getItem(SYNC_CONFIG_KEY) || localStorage.getItem('scrabble_sync_config_v1');
         if (raw) {
           const parsed = JSON.parse(raw);
           return {
             ...defaults,
-            ...parsed,
             dbUrl: normalizeDbUrl(parsed.dbUrl || DEFAULT_FIREBASE_URL),
             roomCode: normalizeRoomCode(parsed.roomCode || ''),
-            role: parsed.role === 'player' ? 'player' : 'host',
+            enabled: Boolean(parsed.enabled && (parsed.roomCode || '')),
             deviceId: parsed.deviceId || defaults.deviceId
           };
         }
@@ -102,97 +99,26 @@
       } catch (_) {}
     }
 
-    _loadLastPendingId() {
-      try {
-        return localStorage.getItem('scrabble_last_pending_id_v1') || '';
-      } catch (_) {
-        return '';
-      }
-    }
-
-    _saveLastPendingId(id) {
-      this._lastHandledPendingId = id || '';
-      try {
-        localStorage.setItem('scrabble_last_pending_id_v1', this._lastHandledPendingId);
-      } catch (_) {}
-    }
-
-    getPendingPlayUrl() {
-      if (!this.config.dbUrl || !this.config.roomCode) return '';
-      return `${this.config.dbUrl}/scrabble_rooms/${encodeURIComponent(this.config.roomCode)}/pendingPlay.json`;
-    }
-
-    async sendPendingPlay({ word, isBingo = false }) {
-      if (!this.isConfigured()) return { ok: false, localOnly: true };
-      const url = this.getPendingPlayUrl();
-      if (!url) return { ok: false, localOnly: true };
-
-      const payload = {
-        id: 'pp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        word: (word || '').toUpperCase().replace(/[^A-Z]/g, ''),
-        isBingo: Boolean(isBingo),
-        sentAt: Date.now(),
-        sentBy: this.config.deviceId
-      };
-      if (!payload.word) return { ok: false };
-
-      try {
-        const res = await fetch(url, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
-        return { ok: true, payload };
-      } catch (_) {
-        return { ok: false, error: 'Offline' };
-      }
-    }
-
-    async clearPendingPlay() {
-      const url = this.getPendingPlayUrl();
-      if (!url || !this.isConfigured()) return;
-      try {
-        await fetch(url, { method: 'DELETE' });
-      } catch (_) {}
-    }
-
-    _maybeDeliverPendingPlay(pending) {
-      if (this.config.role !== 'host') return;
-      if (!pending || !pending.id || !pending.word) return;
-      if (pending.sentBy === this.config.deviceId) return;
-      if (pending.id === this._lastHandledPendingId) return;
-
-      this._saveLastPendingId(pending.id);
-      this.onPendingPlay(pending);
-      this.clearPendingPlay();
-    }
-
     /**
-     * Check URL query parameters (?db=...&room=...&role=player) on startup
-     * so Mom or Sister can tap a texted invite link and be synced automatically!
+     * Check URL query parameters (?room=FAMILY&db=...) on startup
+     * so anyone opening a shared link joins the live game immediately!
      */
     applyInviteFromUrl() {
       try {
         const params = new URLSearchParams(window.location.search);
         const roomParam = normalizeRoomCode(params.get('room') || '');
         const dbParam = normalizeDbUrl(params.get('db') || '');
-        const roleParam = params.get('role');
 
-        if (!roomParam && !dbParam && !roleParam) return { applied: false };
+        if (!roomParam && !dbParam) return { applied: false };
 
         if (dbParam) this.config.dbUrl = dbParam;
+        if (!this.config.dbUrl) this.config.dbUrl = normalizeDbUrl(DEFAULT_FIREBASE_URL);
         if (roomParam) this.config.roomCode = roomParam;
-        if (roleParam === 'player' || roleParam === 'host') {
-          this.config.role = roleParam;
-        }
         if (this.config.dbUrl && this.config.roomCode) {
           this.config.enabled = true;
         }
         this._saveConfig();
 
-        // Clean URL bar slightly only if not needed — actually keep params if user might bookmark?
-        // Stripping ?db= keeps the address bar tidy while localStorage holds config.
         if (window.history && window.history.replaceState) {
           const cleanUrl = window.location.pathname + window.location.hash;
           window.history.replaceState({}, document.title, cleanUrl);
@@ -200,7 +126,6 @@
 
         return {
           applied: true,
-          role: this.config.role,
           roomCode: this.config.roomCode,
           enabled: this.config.enabled
         };
@@ -216,28 +141,25 @@
         const u = new URL(trimmed);
         const db = normalizeDbUrl(u.searchParams.get('db') || '');
         const room = normalizeRoomCode(u.searchParams.get('room') || '');
-        const role = u.searchParams.get('role') === 'host' ? 'host' : 'player';
-        if (room) return { dbUrl: db, roomCode: room, role };
-      } catch (_) {}
+        if (room) return { dbUrl: db, roomCode: room };
+      } catch (_) {
+        // Also allow pasting a bare Room Code directly
+        const code = normalizeRoomCode(trimmed);
+        if (code.length >= 2) return { dbUrl: '', roomCode: code };
+      }
       return null;
     }
 
-    buildInviteLink(role = 'player') {
+    buildInviteLink() {
       if (!this.config.dbUrl || !this.config.roomCode) return '';
       const base = window.location.origin + window.location.pathname;
       const params = new URLSearchParams({
-        room: this.config.roomCode,
-        role
+        room: this.config.roomCode
       });
-      // Only include db= in the link if using a custom non-default database
       if (this.config.dbUrl !== normalizeDbUrl(DEFAULT_FIREBASE_URL)) {
         params.set('db', this.config.dbUrl);
       }
       return `${base}?${params.toString()}`;
-    }
-
-    isPlayerMode() {
-      return this.config.role === 'player';
     }
 
     isConfigured() {
@@ -255,27 +177,18 @@
       this.onStatusChange({
         status: this.status,
         message: this.statusMessage,
-        role: this.config.role,
         roomCode: this.config.roomCode,
         enabled: this.isConfigured(),
         lastSyncAt: this.lastSyncAt
       });
     }
 
-    setRole(role) {
-      this.config.role = role === 'player' ? 'player' : 'host';
-      this._saveConfig();
-      this._setStatus(this.status, this.statusMessage);
-    }
-
-    async configure({ dbUrl, roomCode, role, enabled }) {
+    async configure({ dbUrl, roomCode, enabled }) {
       const cleanDb = normalizeDbUrl(dbUrl || this.config.dbUrl || DEFAULT_FIREBASE_URL);
-      const cleanRoom = normalizeRoomCode(roomCode || this.config.roomCode || generateRoomCode());
-      const cleanRole = role === 'player' ? 'player' : 'host';
+      const cleanRoom = normalizeRoomCode(roomCode || '');
 
       this.config.dbUrl = cleanDb;
       this.config.roomCode = cleanRoom;
-      this.config.role = cleanRole;
       this.config.enabled = Boolean(enabled && cleanDb && cleanRoom);
       this._saveConfig();
 
@@ -286,8 +199,7 @@
         return { ok: true, mode: 'local' };
       }
 
-      const test = await this.connect();
-      return test;
+      return await this.connect();
     }
 
     disconnect(disable = false) {
@@ -320,35 +232,35 @@
         return { ok: true, mode: 'local' };
       }
 
-      this._setStatus('connecting', `Connecting to room ${this.config.roomCode}…`);
+      this._setStatus('connecting', `Connecting to ${this.config.roomCode}…`);
 
-      // Step 1: Immediate REST GET to validate connection & fetch latest state
+      // Step 1: Pull existing room state FIRST so joining phones never clobber an active game
       const pullResult = await this.pullNow();
       if (!pullResult.ok) {
         if (!navigator.onLine) {
           this._setStatus('offline', 'Offline — will sync when reconnected');
         } else {
-          this._setStatus('error', pullResult.error || 'Could not reach Firebase database');
+          this._setStatus('error', pullResult.error || 'Could not reach sync server');
         }
         this._scheduleReconnect();
         return pullResult;
       }
 
-      // If we're host and the room is brand-new/empty, publish our current local state immediately
-      if (this.config.role === 'host' && !pullResult.hasData) {
+      // If this room is brand-new / empty on Firebase, seed it with our current local game
+      if (!pullResult.hasData) {
         await this.pushNow();
       }
 
       // Step 2: Open live SSE stream for instant sub-second updates
       this._openStream();
 
-      // Step 3: Gentle background heartbeat check every 25s (resilient if mobile OS throttles SSE)
+      // Step 3: Gentle heartbeat pull every 20s in case mobile OS throttles background SSE
       if (this._pollTimer) clearInterval(this._pollTimer);
       this._pollTimer = setInterval(() => {
         if (document.visibilityState === 'visible' && navigator.onLine && this.isConfigured()) {
           this.pullNow(true);
         }
-      }, 25000);
+      }, 20000);
 
       return { ok: true, hasData: pullResult.hasData };
     }
@@ -368,14 +280,14 @@
         const data = await res.json();
         this.lastSyncAt = Date.now();
         if (!silent) {
-          this._setStatus('live', `Synced • Room ${this.config.roomCode}`);
+          this._setStatus('live', `Live • Room ${this.config.roomCode}`);
         }
         if (data && typeof data === 'object' && Array.isArray(data.players)) {
           this._handleIncomingData(data);
           return { ok: true, hasData: true };
         }
         return { ok: true, hasData: false };
-      } catch (err) {
+      } catch (_) {
         return { ok: false, error: navigator.onLine ? 'Network error reaching Firebase' : 'Offline' };
       }
     }
@@ -401,12 +313,9 @@
           try {
             const payload = JSON.parse(evt.data);
             this.lastSyncAt = Date.now();
-            if (payload && payload.path === '/pendingPlay') {
-              if (payload.data) this._maybeDeliverPendingPlay(payload.data);
-            } else if (payload && payload.path === '/' && payload.data && Array.isArray(payload.data.players)) {
+            if (payload && payload.path === '/' && payload.data && Array.isArray(payload.data.players)) {
               this._handleIncomingData(payload.data);
             } else if (payload && payload.path && payload.path !== '/') {
-              // Sub-path update — fetch clean full snapshot
               this.pullNow(true);
             }
           } catch (_) {}
@@ -449,14 +358,10 @@
     }
 
     _handleIncomingData(data) {
-      if (!data) return;
-      if (data.pendingPlay) {
-        this._maybeDeliverPendingPlay(data.pendingPlay);
-      }
-      if (!Array.isArray(data.players) || data.players.length < 2) return;
+      if (!data || !Array.isArray(data.players) || data.players.length < 2) return;
 
-      // Ignore our own echoes
       const rev = Number(data.revision) || 0;
+      // Ignore our own echoes
       if (data.updatedBy === this.config.deviceId && rev <= this.localRevision) {
         return;
       }
@@ -465,7 +370,7 @@
         this.localRevision = rev;
       }
 
-      // Normalize Firebase arrays (Firebase sometimes strips empty arrays, so ensure entries/usedLetters exist)
+      // Restore empty arrays stripped by Firebase JSON storage
       const normalized = {
         players: data.players.filter(Boolean).map((p, idx) => ({
           id: p.id || `p${idx + 1}`,
@@ -490,16 +395,16 @@
     }
 
     schedulePush() {
-      if (!this.isConfigured() || this.config.role !== 'host') return;
+      if (!this.isConfigured()) return;
       this._pendingPush = true;
       if (this._pushTimer) clearTimeout(this._pushTimer);
       this._pushTimer = setTimeout(() => {
         this.pushNow();
-      }, 150);
+      }, 120);
     }
 
     async pushNow() {
-      if (!this.isConfigured() || this.config.role !== 'host') return { ok: false };
+      if (!this.isConfigured()) return { ok: false };
       const url = this.getEndpointUrl();
       const shared = this.getLocalSharedState();
       if (!url || !shared) return { ok: false };
@@ -542,7 +447,7 @@
     _bindLifecycleEvents() {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && this.isConfigured()) {
-          if (this._pendingPush && this.config.role === 'host') {
+          if (this._pendingPush) {
             this.pushNow();
           } else {
             this.pullNow(true);
@@ -555,7 +460,7 @@
 
       window.addEventListener('online', () => {
         if (!this.isConfigured()) return;
-        if (this._pendingPush && this.config.role === 'host') {
+        if (this._pendingPush) {
           this.pushNow();
         }
         this.connect();

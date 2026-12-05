@@ -1420,6 +1420,101 @@
 }
 .dark .wf-cell-star { color: #fcd34d; }
 
+/* ---- Inline Tally & Play Word Dock inside Expanded Word Popup ---- */
+.wf-play-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--wf-border);
+}
+.wf-play-players {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.wf-play-for-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--wf-text-muted);
+}
+.wf-play-player-pill {
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--wf-surface);
+  color: var(--wf-text);
+  border: 1.5px solid var(--wf-border);
+  transition: all 0.12s ease;
+}
+.wf-play-player-pill.wf-play-player-active {
+  background: #1e3a2f;
+  color: #fcd34d;
+  border-color: #fbbf24;
+}
+.wf-play-score-row {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+}
+.wf-play-pts-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  background: var(--wf-surface);
+  border: 1.5px solid var(--wf-border);
+  border-radius: 11px;
+  padding: 6px 10px;
+}
+.wf-play-pts-wrap:focus-within {
+  border-color: #059669;
+  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.25);
+}
+.wf-play-pts-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--wf-text-muted);
+  margin-right: 6px;
+}
+.wf-play-pts-input {
+  width: 100%;
+  background: transparent;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 800;
+  font-size: 17px;
+  text-align: right;
+  color: var(--wf-text);
+}
+.wf-play-pts-input:focus { outline: none; }
+.wf-play-bingo-btn {
+  padding: 7px 12px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 800;
+  border: 1.5px solid rgba(245, 158, 11, 0.75);
+  background: var(--wf-amber-soft);
+  color: var(--wf-amber-text);
+  white-space: nowrap;
+  transition: all 0.12s ease;
+}
+.wf-play-bingo-btn.wf-play-bingo-on {
+  background: #fbbf24;
+  color: #1c1917;
+  border-color: #d97706;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.3);
+}
+.wf-act-grow { flex: 1; text-align: center; }
+
+.player-strip-open-btn.is-open {
+  background: #fbbf24;
+  color: #1c1917;
+}
+
 /* Keep Host header clean on narrow phones without awkward 1-letter title clipping */
 @media (max-width: 430px) {
   body.is-host-mode .brand-title-wrap {

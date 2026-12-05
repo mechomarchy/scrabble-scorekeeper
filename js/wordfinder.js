@@ -31,13 +31,14 @@
   class WordFinderController {
     constructor(dict, callbacks = {}) {
       this.dict = dict;
-      this.onSendToScoreboard = callbacks.onSendToScoreboard || (() => {});
+      this.onPlayWord = callbacks.onPlayWord || (() => {});
+      this.getPlayersContext = callbacks.getPlayersContext || (() => ({ players: [], activePlayerIndex: 0 }));
       this.getBoardWords = callbacks.getBoardWords || (() => []);
-      this.isHostMode = callbacks.isHostMode || (() => true);
       this.showToast = callbacks.showToast || (() => {});
 
       this.wf = this._loadPrivateState();
       this.expandedWord = null;
+      this.playDraft = { points: '', bingo: false, playerIndex: 0 };
       this.expandedLengths = new Set();
       this.lastResults = [];
       this.lastTotalMatches = 0;
@@ -629,6 +630,52 @@
       return cellBtn + this._renderExpandedDetails(item);
     }
 
+    _initPlayDraft(item) {
+      const ctx = this.getPlayersContext();
+      this.playDraft = {
+        points: '',
+        bingo: Boolean(item && item.isBingo),
+        playerIndex: Math.max(0, Math.min((ctx.players.length || 1) - 1, ctx.activePlayerIndex || 0))
+      };
+    }
+
+    setPlayDraftPlayer(idx) {
+      this.playDraft.playerIndex = Number(idx) || 0;
+      document.querySelectorAll('[data-wf-play-player]').forEach(btn => {
+        const active = Number(btn.getAttribute('data-wf-play-player')) === this.playDraft.playerIndex;
+        btn.classList.toggle('wf-play-player-active', active);
+      });
+    }
+
+    onPlayDraftPointsInput(val) {
+      const cleaned = String(val).replace(/[^0-9]/g, '');
+      this.playDraft.points = cleaned;
+      this._updatePlayDraftButton();
+    }
+
+    togglePlayDraftBingo() {
+      this.playDraft.bingo = !this.playDraft.bingo;
+      const btn = document.getElementById('wf-play-bingo-btn');
+      if (btn) {
+        btn.classList.toggle('wf-play-bingo-on', this.playDraft.bingo);
+        btn.textContent = this.playDraft.bingo ? '★ +50 Bingo' : '+50 Bingo';
+      }
+      this._updatePlayDraftButton();
+    }
+
+    _updatePlayDraftButton() {
+      const btn = document.getElementById('wf-play-submit-btn');
+      if (!btn) return;
+      const rawPts = parseInt(this.playDraft.points, 10);
+      const hasPts = this.playDraft.points !== '' && !isNaN(rawPts);
+      const total = (hasPts ? rawPts : 0) + (this.playDraft.bingo ? 50 : 0);
+      if (hasPts || this.playDraft.bingo) {
+        btn.textContent = `✓ Play Word (${total})`;
+      } else {
+        btn.textContent = '✓ Play Word';
+      }
+    }
+
     _renderExpandedDetails(item) {
       const cached = this.dict.getOfflineGloss(item.word);
       const defBody = cached
@@ -643,14 +690,34 @@
           : `Uses <strong>all</strong> your rack tiles!`;
       }
 
-      const playBtn = `
-        <button type="button" onclick="wordFinder.playWord('${esc(item.word)}')" class="wf-act-btn wf-act-primary">
-          ✓ Play Word
-        </button>
-      `;
+      const ctx = this.getPlayersContext();
+      const players = ctx.players || [];
+      const activeIdx = Math.max(0, Math.min(Math.max(0, players.length - 1), this.playDraft.playerIndex));
+      this.playDraft.playerIndex = activeIdx;
+
+      const playerPillsHtml = players.length > 0
+        ? `<div class="wf-play-players" role="group" aria-label="Score for player">
+            <span class="wf-play-for-lbl">For:</span>
+            ${players.map((p, idx) => `
+              <button
+                type="button"
+                data-wf-play-player="${idx}"
+                onclick="wordFinder.setPlayDraftPlayer(${idx})"
+                class="wf-play-player-pill ${idx === activeIdx ? 'wf-play-player-active' : ''}"
+              >
+                ${esc(p.name)}
+              </button>
+            `).join('')}
+          </div>`
+        : '';
+
+      const rawPts = parseInt(this.playDraft.points, 10);
+      const hasPts = this.playDraft.points !== '' && !isNaN(rawPts);
+      const totalPreview = (hasPts ? rawPts : 0) + (this.playDraft.bingo ? 50 : 0);
+      const submitLabel = (hasPts || this.playDraft.bingo) ? `✓ Play Word (${totalPreview})` : '✓ Play Word';
 
       const badges = [];
-      if (item.isBingo) badges.push(`<span class="wf-bingo-pill">★ 7-TILE BINGO</span>`);
+      if (item.isBingo) badges.push(`<span class="wf-bingo-pill">★ 7-TILE</span>`);
       if (item.blanksUsed > 0) badges.push(`<span class="wf-blank-note">Uses ${item.blanksUsed} blank</span>`);
 
       return `
@@ -665,11 +732,44 @@
 
           <div id="wf-def-box-${esc(item.word)}" class="wf-def-box">${defBody}</div>
           ${remText ? `<div class="wf-rem-rack">${remText}</div>` : ''}
-          <div class="wf-detail-actions">
-            ${playBtn}
-            <button type="button" onclick="wordFinder.inspectBoardWord('${esc(item.word)}')" class="wf-act-btn wf-act-subtle">
-              Explore Hooks
-            </button>
+
+          <!-- Tally & Play Word Controls -->
+          <div class="wf-play-dock">
+            ${playerPillsHtml}
+            <div class="wf-play-score-row">
+              <div class="wf-play-pts-wrap">
+                <span class="wf-play-pts-lbl">Pts</span>
+                <input
+                  id="wf-play-pts-input"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  placeholder="0"
+                  value="${esc(this.playDraft.points)}"
+                  oninput="wordFinder.onPlayDraftPointsInput(this.value)"
+                  onkeydown="if (event.key === 'Enter') { event.preventDefault(); wordFinder.playWord('${esc(item.word)}'); }"
+                  aria-label="Points scored for ${esc(item.word)}"
+                  class="wf-play-pts-input"
+                />
+              </div>
+              <button
+                id="wf-play-bingo-btn"
+                type="button"
+                onclick="wordFinder.togglePlayDraftBingo()"
+                class="wf-play-bingo-btn ${this.playDraft.bingo ? 'wf-play-bingo-on' : ''}"
+                title="Add +50 Bingo bonus for using all 7 tiles"
+              >
+                ${this.playDraft.bingo ? '★ +50 Bingo' : '+50 Bingo'}
+              </button>
+            </div>
+            <div class="wf-detail-actions">
+              <button id="wf-play-submit-btn" type="button" onclick="wordFinder.playWord('${esc(item.word)}')" class="wf-act-btn wf-act-primary wf-act-grow">
+                ${submitLabel}
+              </button>
+              <button type="button" onclick="wordFinder.inspectBoardWord('${esc(item.word)}')" class="wf-act-btn wf-act-subtle">
+                Explore Hooks
+              </button>
+            </div>
           </div>
         </div>
       `;
@@ -683,6 +783,9 @@
       }
 
       this.expandedWord = word;
+      const item = this.lastResults.find(r => r.word === word)
+        || (this.lastHookData && this.lastHookData.extensions.find(r => r.word === word));
+      this._initPlayDraft(item);
       this.runSearchNow();
 
       const seq = ++this.defFetchSeq;
@@ -710,9 +813,21 @@
     playWord(word) {
       const item = this.lastResults.find(r => r.word === word)
         || (this.lastHookData && this.lastHookData.extensions.find(r => r.word === word));
-      const isBingo = Boolean(item && item.isBingo);
-      let remaining = this.wf.rack;
 
+      const ptsInput = document.getElementById('wf-play-pts-input');
+      const rawStr = ptsInput ? ptsInput.value.trim() : this.playDraft.points.trim();
+      const parsedPts = parseInt(rawStr, 10);
+      const hasPts = rawStr !== '' && !isNaN(parsedPts);
+      const basePoints = hasPts ? Math.max(0, parsedPts) : 0;
+      const bingo = Boolean(this.playDraft.bingo);
+
+      if (!hasPts && !bingo) {
+        this.showToast(`Enter your points for "${word}" first`, 'warning');
+        if (ptsInput) ptsInput.focus();
+        return;
+      }
+
+      let remaining = this.wf.rack;
       // Automatically remove only the rack tiles used by this word
       if (item && item.rackTilesUsed && item.rackTilesUsed.length > 0 && this.wf.rack.length > 0) {
         remaining = this._computeRemainingRack(item.rackTilesUsed);
@@ -723,9 +838,16 @@
         this.renderRackTray();
       }
 
+      const playerIndex = this.playDraft.playerIndex;
       this.expandedWord = null;
       this.runSearchNow();
-      this.onSendToScoreboard({ word, isBingo, remainingRack: remaining });
+      this.onPlayWord({
+        word,
+        basePoints,
+        bingo,
+        playerIndex,
+        remainingRack: remaining
+      });
     }
 
     // ---- Hooks & Board View (Tab 3) ----

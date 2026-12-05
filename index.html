@@ -19,7 +19,7 @@
 
   <!-- Local Compiled Stylesheets (100% offline-ready) -->
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./app.css?v=7" />
+  <link rel="stylesheet" href="./app.css?v=8" />
 
   <!-- Optional Google Fonts: Inter & JetBrains Mono (cached by Service Worker, safe offline fallback) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -96,32 +96,14 @@
     </div>
   </header>
 
-  <!-- Context Sub-Bar: Host View Switcher OR Player Live Score Strip -->
+  <!-- Unified Running Tally Bar (Same for All Players, 2–4 Players) -->
   <div class="app-subbar">
     <div class="app-subbar-inner">
-      <!-- Scorekeeper (Host) Tab Switch -->
-      <div id="host-subbar" class="flex items-center justify-between gap-2 w-full">
-        <div class="host-tab-switch" role="tablist" aria-label="App View">
-          <button id="main-tab-scoreboard" type="button" role="tab" onclick="setMainView('scoreboard')" class="host-tab-btn active">
-            <span>Scoreboard</span>
-          </button>
-          <button id="main-tab-wordfinder" type="button" role="tab" onclick="setMainView('wordfinder')" class="host-tab-btn">
-            <span>Word Finder</span>
-          </button>
-        </div>
-        <div id="dict-ready-badge" class="dict-badge">
-          <span>US Scrabble</span>
-          <span>•</span>
-          <span>Loading…</span>
-        </div>
-      </div>
-
-      <!-- Player (Mom / Sister) Compact Live Score Strip (Supports 2–4 Players) -->
-      <div id="player-subbar" class="player-score-strip hidden">
+      <div id="running-tally-bar" class="player-score-strip">
         <div id="player-strip-cards" class="player-strip-cards score-scroll">
           <!-- Populated dynamically with all 2-4 players -->
         </div>
-        <button type="button" onclick="openPlayerScoreboardModal()" class="player-strip-open-btn" title="View full turn history &amp; scores">
+        <button id="toggle-ledger-btn" type="button" onclick="toggleScoreboardView()" class="player-strip-open-btn" title="Show or hide full Scoreboard Ledger">
           <span>Scores</span>
           <span>▾</span>
         </button>
@@ -129,8 +111,8 @@
     </div>
   </div>
 
-  <!-- Main Workspace 1: Scoreboard Columns + Bottom Word Entry Dock -->
-  <main id="view-scoreboard" class="flex-1 min-h-0 max-w-6xl w-full mx-auto px-2 sm:px-5 pt-2.5 pb-3 flex flex-col gap-2.5">
+  <!-- Secondary Workspace: Full Scoreboard Ledger (Revealed on demand via "Scores ▾") -->
+  <main id="view-scoreboard" class="hidden flex-1 min-h-0 max-w-6xl w-full mx-auto px-2 sm:px-5 pt-2.5 pb-3 flex flex-col gap-2.5">
 
     <!-- Scoreboard Grid (Side-by-side Player Columns) -->
     <section aria-label="Players Scoreboard" class="flex-1 min-h-0 flex flex-col">
@@ -240,8 +222,8 @@
     </section>
   </main>
 
-  <!-- Main Workspace 2: Integrated CSW21 Open-Book Word Finder -->
-  <section id="view-wordfinder" aria-label="CSW21 Scrabble Word Finder" class="wf-shell hidden">
+  <!-- Primary Workspace: Integrated Open-Book Word Finder -->
+  <section id="view-wordfinder" aria-label="Scrabble Word Finder" class="wf-shell">
     <!-- Pinned Private Rack Card -->
     <div class="wf-card">
       <div class="wf-rack-top">
@@ -561,41 +543,26 @@
     </div>
   </div>
 
-  <!-- 5. Live Multi-Phone Sync & Device Role Modal -->
+  <!-- 5. Live Multi-Phone Sync Modal (Unified — Same UI for All Players) -->
   <div id="sync-modal" onclick="if (event.target === this) closeModal('sync-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-md w-full max-h-[90dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
       <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-[#1e3a2f] text-white rounded-t-2xl">
         <div>
           <h2 class="font-extrabold text-base sm:text-lg flex items-center gap-2">
-            <span>Live Phone Sync</span>
+            <span>Live Room Sync</span>
             <span id="sync-modal-status-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-800 text-amber-300">Local</span>
           </h2>
-          <p class="text-xs text-emerald-200/85">Sync scores &amp; board words live across 2–4 phones</p>
+          <p class="text-xs text-emerald-200/85">Everyone joins the same room — all 2–4 phones stay synced live</p>
         </div>
         <button type="button" onclick="closeModal('sync-modal')" aria-label="Close" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 shrink-0">✕</button>
       </div>
 
       <div class="p-4 overflow-y-auto space-y-4 text-xs">
-        <!-- Device Role Selector -->
-        <div>
-          <div class="font-extrabold uppercase tracking-wider text-[11px] text-stone-500 dark:text-stone-400 mb-2">This Phone’s Role</div>
-          <div class="sync-role-grid">
-            <button id="sync-role-host-btn" type="button" onclick="selectSyncRoleInModal('host')" class="sync-role-card active">
-              <div class="font-extrabold text-sm text-stone-900 dark:text-stone-100">Scorekeeper</div>
-              <div class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Full Scoreboard + Word Finder (Carl)</div>
-            </button>
-            <button id="sync-role-player-btn" type="button" onclick="selectSyncRoleInModal('player')" class="sync-role-card">
-              <div class="font-extrabold text-sm text-stone-900 dark:text-stone-100">Player View</div>
-              <div class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Live Score Bar + Clean Word Finder (Mom / Sister)</div>
-            </button>
-          </div>
-        </div>
-
-        <!-- Quick Join via Invite Link -->
+        <!-- Quick Join via Link or Code -->
         <div class="p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/35 border border-amber-300/70 dark:border-amber-800 space-y-2">
-          <div class="font-extrabold text-amber-900 dark:text-amber-200">Got an Invite Link?</div>
+          <div class="font-extrabold text-amber-900 dark:text-amber-200">Got a Room Link?</div>
           <div class="flex items-center gap-1.5">
-            <input id="sync-invite-paste" type="text" placeholder="Paste invite link from Scorekeeper…" class="flex-1 px-2.5 py-2 rounded-lg bg-white dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 text-xs" />
+            <input id="sync-invite-paste" type="text" placeholder="Paste room link or room code…" class="flex-1 px-2.5 py-2 rounded-lg bg-white dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 text-xs" />
             <button type="button" onclick="joinFromPastedInvite()" class="px-3 py-2 rounded-lg bg-[#1e3a2f] text-amber-300 font-extrabold shrink-0">Join</button>
           </div>
         </div>
@@ -631,38 +598,16 @@
           </details>
         </div>
 
-        <!-- Share Invite Link (Shown once DB URL & Room Code are set) -->
+        <!-- Share Room Link -->
         <div id="sync-share-box" class="hidden p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 space-y-2">
-          <div class="font-extrabold text-emerald-900 dark:text-emerald-200">Invite Mom or Sister (Player View)</div>
-          <p class="text-[11px] text-emerald-800 dark:text-emerald-300">Send this link once—their phone opens directly in clean Player Mode synced to your room.</p>
+          <div class="font-extrabold text-emerald-900 dark:text-emerald-200">Invite Mom or Sister</div>
+          <p class="text-[11px] text-emerald-800 dark:text-emerald-300">Send this link once—their phone connects right into this live game.</p>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="sharePlayerInviteLink()" class="flex-1 py-2 px-3 rounded-xl bg-[#1e3a2f] text-amber-300 font-extrabold text-xs">
-              Share / Copy Player Link
+            <button type="button" onclick="shareRoomInviteLink()" class="flex-1 py-2 px-3 rounded-xl bg-[#1e3a2f] text-amber-300 font-extrabold text-xs">
+              Share / Copy Room Link
             </button>
           </div>
         </div>
-
-        <!-- Expandable 2-Minute Firebase Setup Guide -->
-        <details class="sync-guide-box">
-          <summary class="font-extrabold cursor-pointer text-emerald-900 dark:text-emerald-300">How to create your free Firebase sync URL (2 mins, once)</summary>
-          <ol>
-            <li>Go to <strong>console.firebase.google.com</strong> (free Google account, no credit card).</li>
-            <li>Click <strong>Create a project</strong> → name it (e.g. <em>family-scrabble</em>) → turn off Analytics → Create.</li>
-            <li>In the left menu, click <strong>Databases &amp; Storage → Realtime Database → Create Database</strong> (pick any region, start in <em>Test Mode</em>).</li>
-            <li>Copy the database URL at the top (looks like <code>https://...firebaseio.com</code>) and paste it above.</li>
-            <li>In the <strong>Rules</strong> tab, paste these rules so your room never expires:</li>
-          </ol>
-          <div class="sync-code-block">{
-  "rules": {
-    "scrabble_rooms": {
-      "$room": {
-        ".read": true,
-        ".write": true
-      }
-    }
-  }
-}</div>
-        </details>
       </div>
 
       <div class="p-3.5 border-t border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-stone-50 dark:bg-felt-cardDark rounded-b-2xl">
@@ -673,26 +618,6 @@
           <button type="button" onclick="closeModal('sync-modal')" class="px-3.5 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Close</button>
           <button id="sync-save-btn" type="button" onclick="saveSyncFromModal()" class="px-4 py-2 rounded-xl bg-[#1e3a2f] text-amber-300 text-xs font-extrabold">Save &amp; Connect</button>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 6. Read-Only Live Scoreboard Sheet (for Player Mode peek) -->
-  <div id="player-scoreboard-modal" onclick="if (event.target === this) closeModal('player-scoreboard-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-2xl w-full max-h-[88dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
-      <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-[#1e3a2f] text-white rounded-t-2xl">
-        <div>
-          <h2 class="font-extrabold text-base sm:text-lg">Live Game Scoreboard</h2>
-          <p id="ro-scoreboard-subtitle" class="text-xs text-emerald-200/85">Updated live from Scorekeeper</p>
-        </div>
-        <button type="button" onclick="closeModal('player-scoreboard-modal')" aria-label="Close" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 shrink-0">✕</button>
-      </div>
-      <div id="ro-scoreboard-body" class="p-3 sm:p-4 overflow-y-auto"></div>
-      <div class="p-3 border-t border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2">
-        <button type="button" onclick="closeModal('player-scoreboard-modal'); openTileBagModal();" class="px-3 py-2 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 text-xs font-bold">
-          View Remaining Tiles
-        </button>
-        <button type="button" onclick="closeModal('player-scoreboard-modal')" class="px-4 py-2 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Done</button>
       </div>
     </div>
   </div>
@@ -709,9 +634,9 @@
     </div>
   </div>
 
-  <script src="./js/dictionary.js?v=7"></script>
-  <script src="./js/wordfinder.js?v=7"></script>
-  <script src="./js/sync.js?v=7"></script>
+  <script src="./js/dictionary.js?v=8"></script>
+  <script src="./js/wordfinder.js?v=8"></script>
+  <script src="./js/sync.js?v=8"></script>
   <script>
     /* ==========================================================================
        1. SCRABBLE CONSTANTS & LETTER DISTRIBUTIONS
@@ -895,8 +820,7 @@
       'tile-bag-modal',
       'end-game-modal',
       'game-menu-modal',
-      'sync-modal',
-      'player-scoreboard-modal'
+      'sync-modal'
     ];
 
     function openModal(id) {
@@ -935,12 +859,8 @@
       renderScoreboard();
       renderPlayerSelector();
       updateRemainingTileBadge();
-      renderPlayerLiveStrip();
+      renderRunningTallyBar();
       if (wordFinder) wordFinder.renderBoardWordChips();
-      const roModal = document.getElementById('player-scoreboard-modal');
-      if (roModal && !roModal.classList.contains('hidden')) {
-        renderReadOnlyScoreboardSheet();
-      }
       document.getElementById('undo-btn').disabled = state.turnHistory.length === 0;
       const addPlayerBtn = document.getElementById('add-player-inline-btn');
       if (addPlayerBtn) {
@@ -1617,7 +1537,6 @@
 
       const keys = Object.keys(STANDARD_TILE_COUNTS);
       const grid = document.getElementById('tile-bag-grid');
-      const isReadOnly = syncManager && syncManager.isPlayerMode();
 
       grid.innerHTML = keys.map(ch => {
         const count = rem[ch];
@@ -1627,9 +1546,7 @@
         else if (ch !== '?') consonantsLeft += count;
 
         const depleted = count === 0;
-        const controlsHtml = isReadOnly
-          ? `<div class="mt-1.5 font-mono font-extrabold text-sm text-center">${count}</div>`
-          : `<div class="mt-1.5 flex items-center gap-1">
+        const controlsHtml = `<div class="mt-1.5 flex items-center gap-1">
               <button type="button" onclick="adjustTileBag('${ch}', -1)" ${count <= 0 ? 'disabled' : ''} aria-label="Decrease ${ch}" class="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 text-sm font-bold hover:bg-stone-300 dark:hover:bg-stone-700 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center">−</button>
               <span class="font-mono font-bold text-xs w-5 text-center">${count}</span>
               <button type="button" onclick="adjustTileBag('${ch}', 1)" ${count >= max ? 'disabled' : ''} aria-label="Increase ${ch}" class="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 text-sm font-bold hover:bg-stone-300 dark:hover:bg-stone-700 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center">+</button>
@@ -1647,7 +1564,7 @@
       }).join('');
 
       const autoToggle = document.getElementById('auto-deduct-toggle');
-      if (autoToggle) autoToggle.disabled = isReadOnly;
+      if (autoToggle) autoToggle.disabled = false;
 
       document.getElementById('modal-tiles-count').textContent = `${totalLeft} left`;
       document.getElementById('bag-vowels-count').textContent = vowelsLeft;
@@ -1690,7 +1607,6 @@
     }
 
     function toggleAutoDeduct(enabled) {
-      if (syncManager && syncManager.isPlayerMode()) return;
       state.autoDeductTiles = enabled;
       saveState();
       renderTileBagGrid();
@@ -1698,7 +1614,6 @@
     }
 
     function resetManualTileOverrides() {
-      if (syncManager && syncManager.isPlayerMode()) return;
       state.manualBagAdjustments = {};
       saveState();
       renderTileBagGrid();
@@ -2324,13 +2239,12 @@
     }
 
     /* ==========================================================================
-       13. INTEGRATED WORD FINDER, PLAYER VIEW & LIVE MULTI-PHONE SYNC
+       13. UNIFIED WORD FINDER, RUNNING TALLY & SYMMETRIC MULTI-PHONE SYNC
        ========================================================================== */
     const scrabbleDict = new ScrabbleDictionary();
     let wordFinder = null;
     let syncManager = null;
-    let currentMainView = 'scoreboard'; // 'scoreboard' | 'wordfinder'
-    let modalDraftRole = 'host';
+    let currentMainView = 'wordfinder'; // 'wordfinder' (default) | 'scoreboard'
 
     function getSharedGamePayload() {
       return {
@@ -2346,7 +2260,6 @@
     function getPlayedBoardWords() {
       const seen = new Set();
       const ordered = [];
-      // Collect words across all 2–4 players, most recent first
       const allEntries = [];
       state.players.forEach(p => {
         (p.entries || []).forEach(e => {
@@ -2369,19 +2282,23 @@
     }
 
     function setMainView(view) {
-      if (syncManager && syncManager.isPlayerMode()) {
-        view = 'wordfinder';
-      }
-      currentMainView = view === 'wordfinder' ? 'wordfinder' : 'scoreboard';
+      currentMainView = view === 'scoreboard' ? 'scoreboard' : 'wordfinder';
       const sb = document.getElementById('view-scoreboard');
       const wf = document.getElementById('view-wordfinder');
-      const tabSb = document.getElementById('main-tab-scoreboard');
-      const tabWf = document.getElementById('main-tab-wordfinder');
+      const toggleBtn = document.getElementById('toggle-ledger-btn');
 
       if (sb) sb.classList.toggle('hidden', currentMainView !== 'scoreboard');
       if (wf) wf.classList.toggle('hidden', currentMainView !== 'wordfinder');
-      if (tabSb) tabSb.classList.toggle('active', currentMainView === 'scoreboard');
-      if (tabWf) tabWf.classList.toggle('active', currentMainView === 'wordfinder');
+
+      if (toggleBtn) {
+        if (currentMainView === 'scoreboard') {
+          toggleBtn.innerHTML = '<span>← Finder</span>';
+          toggleBtn.classList.add('is-open');
+        } else {
+          toggleBtn.innerHTML = '<span>Scores</span><span>▾</span>';
+          toggleBtn.classList.remove('is-open');
+        }
+      }
 
       if (currentMainView === 'wordfinder' && wordFinder) {
         wordFinder.renderBoardWordChips();
@@ -2389,40 +2306,11 @@
       }
     }
 
-    function applyDeviceRoleUI() {
-      const isPlayer = Boolean(syncManager && syncManager.isPlayerMode());
-      document.body.classList.toggle('is-host-mode', !isPlayer);
-
-      // Hide host-only scorekeeping buttons in Player Mode so Mom/Sister's screen stays effortless
-      const hostOnlyIds = ['header-end-btn', 'undo-btn', 'header-menu-btn'];
-      hostOnlyIds.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.toggle('hidden', isPlayer);
-      });
-
-      const hostSub = document.getElementById('host-subbar');
-      const playerSub = document.getElementById('player-subbar');
-      if (hostSub) hostSub.classList.toggle('hidden', isPlayer);
-      if (playerSub) playerSub.classList.toggle('hidden', !isPlayer);
-
-      const subtitle = document.getElementById('header-subtitle');
-      if (subtitle) {
-        subtitle.textContent = isPlayer
-          ? 'Player View • Word Finder'
-          : 'Scorekeeper & Word Finder';
-      }
-
-      if (isPlayer) {
-        setMainView('wordfinder');
-        renderPlayerLiveStrip();
-      } else {
-        setMainView(currentMainView);
-      }
-
-      if (wordFinder) wordFinder.runSearchNow();
+    function toggleScoreboardView() {
+      setMainView(currentMainView === 'scoreboard' ? 'wordfinder' : 'scoreboard');
     }
 
-    function renderPlayerLiveStrip() {
+    function renderRunningTallyBar() {
       const container = document.getElementById('player-strip-cards');
       if (!container) return;
 
@@ -2436,7 +2324,8 @@
         return `
           <button
             type="button"
-            onclick="openPlayerScoreboardModal()"
+            onclick="selectActivePlayer(${idx})"
+            title="Tap to set ${escapeHtml(p.name)}'s turn"
             class="player-strip-pill ${isTurn ? 'is-turn' : ''}"
           >
             ${isLeading ? '<span>👑</span>' : ''}
@@ -2448,53 +2337,40 @@
       }).join('');
     }
 
-    function openPlayerScoreboardModal() {
-      renderReadOnlyScoreboardSheet();
-      openModal('player-scoreboard-modal');
-    }
+    function logWordFromFinder({ word, basePoints, bingo, playerIndex }) {
+      const idx = Math.max(0, Math.min(state.players.length - 1, Number(playerIndex) || 0));
+      const player = state.players[idx];
+      if (!player) return;
 
-    function renderReadOnlyScoreboardSheet() {
-      const body = document.getElementById('ro-scoreboard-body');
-      const sub = document.getElementById('ro-scoreboard-subtitle');
-      if (!body) return;
+      const cleanWord = (word || '').trim().toUpperCase() || 'PLAY';
+      const enteredPts = Math.max(0, parseInt(basePoints, 10) || 0);
+      const bingoBonus = bingo ? 50 : 0;
+      const totalPoints = enteredPts + bingoBonus;
+      const entryId = 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const usedLetters = cleanWord.replace(/[^A-Z?]/g, '').split('');
 
-      const active = state.players[state.activePlayerIndex] || state.players[0];
-      if (sub) {
-        sub.textContent = `${active.name}'s Turn • ${document.getElementById('remaining-tiles-badge').textContent} tiles remaining`;
+      player.entries.push({
+        id: entryId,
+        word: cleanWord,
+        basePoints: enteredPts,
+        points: totalPoints,
+        bingo: Boolean(bingo),
+        usedLetters
+      });
+      state.turnHistory.push({ playerId: player.id, entryId });
+      state.activePlayerIndex = (idx + 1) % state.players.length;
+
+      renderAll();
+
+      const scroller = document.getElementById(`player-scroll-${player.id}`);
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+
+      if (bingo) {
+        triggerConfetti();
+        showToast(`★ BINGO! ${cleanWord} (+${totalPoints} pts) for ${player.name}!`, 'success');
+      } else {
+        showToast(`Logged ${cleanWord} (+${totalPoints} pts) for ${player.name}`, 'success');
       }
-
-      const totals = state.players.map(getPlayerTotal);
-      const maxScore = Math.max(...totals, 0);
-      const gridClass = state.players.length === 3 ? 'ro-sheet-grid cols-3' : 'ro-sheet-grid';
-
-      body.innerHTML = `
-        <div class="${gridClass}">
-          ${state.players.map((p, idx) => {
-            const total = totals[idx];
-            const isTurn = idx === state.activePlayerIndex;
-            const isLeading = maxScore > 0 && total === maxScore;
-            const rows = p.entries.length === 0
-              ? `<div class="p-3 text-center text-xs text-stone-400 italic">No words yet</div>`
-              : p.entries.map((e, i) => `
-                  <div class="ro-row">
-                    <span class="font-bold uppercase truncate pr-2 ${e.bingo ? 'text-amber-700 dark:text-amber-300' : ''}">
-                      <span class="text-[10px] text-stone-400 font-mono mr-1">${i + 1}.</span>${escapeHtml(e.word)}${e.bingo ? ' ★' : ''}
-                    </span>
-                    <span class="font-mono font-bold shrink-0 ${e.points < 0 ? 'text-rose-600' : 'text-emerald-800 dark:text-emerald-300'}">${e.points}</span>
-                  </div>
-                `).join('');
-            return `
-              <div class="ro-player-box ${isTurn ? 'is-turn' : ''}">
-                <div class="ro-player-head">
-                  <span class="truncate">${isLeading ? '👑 ' : ''}${escapeHtml(p.name)}${isTurn ? ' • Turn' : ''}</span>
-                  <span class="font-mono text-amber-300">${total}</span>
-                </div>
-                <div class="ro-player-rows score-scroll">${rows}</div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
     }
 
     function updateSyncStatusUI(info) {
@@ -2515,7 +2391,7 @@
         else if (info.status === 'connecting') label.textContent = 'Sync…';
         else if (info.status === 'offline') label.textContent = 'Offline';
         else if (info.status === 'error') label.textContent = 'Error';
-        else label.textContent = info.role === 'player' ? 'Player' : 'Sync';
+        else label.textContent = 'Sync';
       }
 
       if (modalPill) {
@@ -2525,23 +2401,11 @@
 
     function openSyncModal() {
       if (!syncManager) return;
-      modalDraftRole = syncManager.config.role;
       document.getElementById('sync-db-url-input').value = syncManager.config.dbUrl || '';
       document.getElementById('sync-room-code-input').value = syncManager.config.roomCode || '';
       document.getElementById('sync-invite-paste').value = '';
-      _updateSyncModalRoleButtons();
       _updateSyncShareVisibility();
       openModal('sync-modal');
-    }
-
-    function selectSyncRoleInModal(role) {
-      modalDraftRole = role === 'player' ? 'player' : 'host';
-      _updateSyncModalRoleButtons();
-    }
-
-    function _updateSyncModalRoleButtons() {
-      document.getElementById('sync-role-host-btn').classList.toggle('active', modalDraftRole === 'host');
-      document.getElementById('sync-role-player-btn').classList.toggle('active', modalDraftRole === 'player');
     }
 
     function _updateSyncShareVisibility() {
@@ -2561,13 +2425,11 @@
       const raw = document.getElementById('sync-invite-paste').value;
       const parsed = syncManager.parseInviteLink(raw);
       if (!parsed || !parsed.roomCode) {
-        showToast('Paste a valid Invite Link from the Scorekeeper', 'warning');
+        showToast('Paste a valid Room Link or Room Code', 'warning');
         return;
       }
       if (parsed.dbUrl) document.getElementById('sync-db-url-input').value = parsed.dbUrl;
       document.getElementById('sync-room-code-input').value = parsed.roomCode;
-      modalDraftRole = parsed.role || 'player';
-      _updateSyncModalRoleButtons();
       await saveSyncFromModal();
     }
 
@@ -2577,12 +2439,10 @@
       const dbUrl = normalizeFirebaseDbUrl(dbRaw);
       const roomCode = normalizeScrabbleRoomCode(roomRaw);
 
-      // Allow switching between Scorekeeper and Player View locally if Room Code is empty
       if (!roomRaw) {
-        await syncManager.configure({ dbUrl: dbUrl || syncManager.config.dbUrl, roomCode: '', role: modalDraftRole, enabled: false });
-        applyDeviceRoleUI();
+        await syncManager.configure({ dbUrl: dbUrl || syncManager.config.dbUrl, roomCode: '', enabled: false });
         closeModal('sync-modal');
-        showToast(modalDraftRole === 'player' ? 'Switched to Player View (local)' : 'Switched to Scorekeeper View', 'success');
+        showToast('Switched to Local Device mode');
         return;
       }
 
@@ -2602,14 +2462,12 @@
       const res = await syncManager.configure({
         dbUrl,
         roomCode,
-        role: modalDraftRole,
         enabled: true
       });
 
       saveBtn.textContent = 'Save & Connect';
       saveBtn.disabled = false;
 
-      applyDeviceRoleUI();
       _updateSyncShareVisibility();
 
       if (res.ok) {
@@ -2621,13 +2479,11 @@
 
     function disconnectSyncFromModal() {
       syncManager.disconnect(true);
-      syncManager.setRole(modalDraftRole);
-      applyDeviceRoleUI();
       _updateSyncShareVisibility();
       showToast('Switched to Local Device mode');
     }
 
-    function sharePlayerInviteLink() {
+    function shareRoomInviteLink() {
       const dbUrl = normalizeFirebaseDbUrl(document.getElementById('sync-db-url-input').value);
       const roomCode = normalizeScrabbleRoomCode(document.getElementById('sync-room-code-input').value);
       if (!dbUrl || !roomCode) {
@@ -2638,18 +2494,18 @@
       const prevRoom = syncManager.config.roomCode;
       syncManager.config.dbUrl = dbUrl;
       syncManager.config.roomCode = roomCode;
-      const link = syncManager.buildInviteLink('player');
+      const link = syncManager.buildInviteLink();
       syncManager.config.dbUrl = prevDb;
       syncManager.config.roomCode = prevRoom;
 
       if (navigator.share) {
         navigator.share({
           title: 'Join Our Scrabble Game',
-          text: `Tap to open Scrabble Word Finder & Live Scores (Room ${roomCode})`,
+          text: `Tap to join our live Scrabble room (${roomCode})`,
           url: link
-        }).catch(() => copyTextWithToast(link, 'Player invite link copied! Text it to Mom or Sister.'));
+        }).catch(() => copyTextWithToast(link, 'Room link copied! Text it to Mom or Sister.'));
       } else {
-        copyTextWithToast(link, 'Player invite link copied! Text it to Mom or Sister.');
+        copyTextWithToast(link, 'Room link copied! Text it to Mom or Sister.');
       }
     }
 
@@ -2667,35 +2523,13 @@
        14. BOOTSTRAP
        ========================================================================== */
     window.addEventListener('DOMContentLoaded', () => {
+      document.body.classList.add('is-host-mode');
       initPWA();
       loadState();
-
-      function loadWordIntoScoreboardDock(word, isBingo, fromRemote = false) {
-        setMainView('scoreboard');
-        entryDraft.word = word;
-        entryDraft.basePoints = '';
-        entryDraft.bingo = Boolean(isBingo);
-        wordInputEl.value = word;
-        pointsInputEl.value = '';
-        document.getElementById('clear-word-btn').classList.remove('hidden');
-        document.getElementById('bingo-hint-bar').classList.add('hidden');
-        updateEntryPreviewUI();
-        pointsInputEl.focus();
-        const activeName = (state.players[state.activePlayerIndex] || state.players[0]).name;
-        showToast(
-          fromRemote
-            ? `Word "${word}" sent to Scoreboard for ${activeName} — enter points!`
-            : `Played "${word}" — enter your board points`,
-          'success'
-        );
-      }
 
       syncManager = new ScrabbleSyncManager({
         getLocalSharedState: getSharedGamePayload,
         onStatusChange: updateSyncStatusUI,
-        onPendingPlay: (pending) => {
-          loadWordIntoScoreboardDock(pending.word, pending.isBingo, true);
-        },
         onRemoteState: (remote) => {
           state.players = remote.players;
           state.activePlayerIndex = remote.activePlayerIndex;
@@ -2711,69 +2545,43 @@
 
       wordFinder = new WordFinderController(scrabbleDict, {
         getBoardWords: getPlayedBoardWords,
-        isHostMode: () => !syncManager.isPlayerMode(),
+        getPlayersContext: () => ({
+          players: state.players,
+          activePlayerIndex: state.activePlayerIndex
+        }),
         showToast,
-        onSendToScoreboard: async ({ word, isBingo, remainingRack }) => {
-          if (!syncManager.isPlayerMode()) {
-            loadWordIntoScoreboardDock(word, isBingo, false);
-            return;
-          }
-
-          // Player Mode (Mom / Sister): send word live to Scorekeeper's phone!
-          if (syncManager.isConfigured()) {
-            const res = await syncManager.sendPendingPlay({ word, isBingo });
-            if (res && res.ok) {
-              showToast(`Played "${word}" & sent to Scoreboard!`, 'success');
-            } else {
-              showToast(`Played "${word}" (rack updated — offline, tell Scorekeeper)`, 'warning');
-            }
-          } else {
-            showToast(
-              remainingRack
-                ? `Played "${word}" — rack updated (${remainingRack})`
-                : `Played "${word}" — rack cleared!`,
-              'success'
-            );
-          }
+        onPlayWord: (play) => {
+          logWordFromFinder(play);
         }
       });
       wordFinder.init();
 
-      // Update share box live while editing sync modal fields
       document.getElementById('sync-db-url-input').addEventListener('input', _updateSyncShareVisibility);
       document.getElementById('sync-room-code-input').addEventListener('input', _updateSyncShareVisibility);
 
       renderAll({ pushSync: false });
-      applyDeviceRoleUI();
+      setMainView('wordfinder');
 
-      // Connect live sync if already configured (or just joined via invite link!)
       if (syncManager.isConfigured()) {
         syncManager.connect().then((res) => {
           if (invite.applied && res && res.ok) {
-            showToast(`Joined Room ${syncManager.config.roomCode} in Player Mode!`, 'success');
+            showToast(`Joined live room ${syncManager.config.roomCode}!`, 'success');
           }
         });
       } else {
         updateSyncStatusUI({
           status: 'local',
           message: 'Local device only',
-          role: syncManager.config.role,
           roomCode: syncManager.config.roomCode,
           enabled: false
         });
       }
 
-      // Load compressed North American Merriam-Webster (NWL) dictionary asynchronously
+      // Load compressed North American Merriam-Webster (NWL2023) dictionary asynchronously
       scrabbleDict.load('./data/nwl2023.dat').then(() => {
-        const badge = document.getElementById('dict-ready-badge');
-        if (badge) {
-          badge.innerHTML = `<span>US Scrabble</span><span>•</span><span>${scrabbleDict.wordCount.toLocaleString()} words</span>`;
-        }
         wordFinder.runSearchNow();
       }).catch((err) => {
         console.warn('Could not load Scrabble dictionary:', err);
-        const badge = document.getElementById('dict-ready-badge');
-        if (badge) badge.textContent = 'Dictionary offline error';
       });
     });
   </script>
