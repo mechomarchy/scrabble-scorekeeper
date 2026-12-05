@@ -19,7 +19,7 @@
 
   <!-- Local Compiled Stylesheets (100% offline-ready) -->
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./app.css?v=9" />
+  <link rel="stylesheet" href="./app.css?v=10" />
 
   <!-- Optional Google Fonts: Inter & JetBrains Mono (cached by Service Worker, safe offline fallback) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -529,6 +529,12 @@
           </button>
         </div>
 
+        <!-- Refresh / Check for App Update (for Installed Phone/Tablet PWAs) -->
+        <button type="button" onclick="forceRefreshAppUpdate()" class="w-full p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-900 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 font-bold text-xs flex items-center justify-between border border-stone-200 dark:border-emerald-800/70 transition">
+          <span>↻ Refresh &amp; Check for App Update</span>
+          <span class="font-mono text-[10px] text-stone-400">v10</span>
+        </button>
+
         <!-- Completed Games History -->
         <div>
           <div class="flex items-center justify-between mb-2">
@@ -634,9 +640,9 @@
     </div>
   </div>
 
-  <script src="./js/dictionary.js?v=9"></script>
-  <script src="./js/wordfinder.js?v=9"></script>
-  <script src="./js/sync.js?v=9"></script>
+  <script src="./js/dictionary.js?v=10"></script>
+  <script src="./js/wordfinder.js?v=10"></script>
+  <script src="./js/sync.js?v=10"></script>
   <script>
     /* ==========================================================================
        1. SCRABBLE CONSTANTS & LETTER DISTRIBUTIONS
@@ -721,6 +727,8 @@
     /* ==========================================================================
        3. PWA SERVICE WORKER & INSTALL PROMPT
        ========================================================================== */
+    let swRegistrationRef = null;
+
     function initPWA() {
       if ('serviceWorker' in navigator) {
         const isLocalDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
@@ -735,10 +743,26 @@
             if (hadSw) location.reload();
           }).catch(() => {});
         } else {
+          let reloadedForUpdate = false;
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (reloadedForUpdate) return;
+            reloadedForUpdate = true;
+            location.reload();
+          });
+
           window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+            navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then((reg) => {
+              swRegistrationRef = reg;
+              reg.update().catch(() => {});
+            }).catch((err) => {
               console.warn('Service worker registration failed:', err);
             });
+          });
+
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && swRegistrationRef) {
+              swRegistrationRef.update().catch(() => {});
+            }
           });
         }
       }
@@ -2147,6 +2171,22 @@
         resetCurrentGame();
       };
       openModal('confirm-modal');
+    }
+
+    async function forceRefreshAppUpdate() {
+      showToast('Checking for latest version…');
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.update().catch(() => {})));
+        }
+      } catch (_) {}
+      // Keeps localStorage scores, room code, and rack 100% intact!
+      location.reload();
     }
 
     function exportScoreSheet() {
