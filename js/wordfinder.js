@@ -766,9 +766,6 @@
               <button id="wf-play-submit-btn" type="button" onclick="wordFinder.playWord('${esc(item.word)}')" class="wf-act-btn wf-act-primary wf-act-grow">
                 ${submitLabel}
               </button>
-              <button type="button" onclick="wordFinder.inspectBoardWord('${esc(item.word)}')" class="wf-act-btn wf-act-subtle">
-                Explore Hooks
-              </button>
             </div>
           </div>
         </div>
