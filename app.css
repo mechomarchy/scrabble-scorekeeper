@@ -1522,5 +1522,12 @@
   }
 }
 
-/* Ensure Tailwind .hidden always wins over component display rules */
-.hidden { display: none !important; }
+/* Scope hidden override strictly to custom display components so Tailwind responsive utilities (hidden sm:inline / hidden md:inline) work properly on tablets & desktops */
+.wf-shell.hidden,
+.player-score-strip.hidden,
+.wf-advanced-grid.hidden,
+.wf-board-chips-bar.hidden,
+.wf-wmult-pill.hidden,
+.wf-adv-dot.hidden {
+  display: none !important;
+}
