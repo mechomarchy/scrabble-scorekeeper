@@ -126,7 +126,6 @@
           if (e.target.value !== cleaned) e.target.value = cleaned;
           this.wf[key] = cleaned;
           this._savePrivateState();
-          this._updateAdvancedIndicator();
           this.scheduleSearch();
         });
       };
@@ -159,18 +158,7 @@
       setVal('wf-ends-input', this.wf.endsWith);
       setVal('wf-hook-input', this.wf.hookWord);
 
-      const advPanel = document.getElementById('wf-advanced-panel');
-      if (advPanel) advPanel.classList.toggle('hidden', !this.wf.showAdvanced);
-      this._updateAdvancedIndicator();
-      this._updateFilterButtons();
       this._updateSlotLockButtons();
-    }
-
-    _updateAdvancedIndicator() {
-      const badge = document.getElementById('wf-adv-dot');
-      if (!badge) return;
-      const active = Boolean(this.wf.startsWith || this.wf.contains || this.wf.endsWith);
-      badge.classList.toggle('hidden', !active);
     }
 
     // ---- Rack Tray Actions ----
@@ -192,20 +180,6 @@
       this._savePrivateState();
       this.renderRackTray();
       this.scheduleSearch(true);
-    }
-
-    shuffleRack() {
-      if (this.wf.rack.length < 2) return;
-      const arr = this.wf.rack.split('');
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-      }
-      this.wf.rack = arr.join('');
-      const input = document.getElementById('wf-rack-input');
-      if (input) input.value = this.wf.rack;
-      this._savePrivateState();
-      this.renderRackTray();
     }
 
     clearRack() {
@@ -314,28 +288,6 @@
         const active = this.wf.subTab === t;
         if (btn) btn.classList.toggle('wf-subtab-active', active);
         if (panel) panel.classList.toggle('hidden', !active);
-      });
-    }
-
-    toggleAdvanced() {
-      this.wf.showAdvanced = !this.wf.showAdvanced;
-      const panel = document.getElementById('wf-advanced-panel');
-      if (panel) panel.classList.toggle('hidden', !this.wf.showAdvanced);
-      this._savePrivateState();
-    }
-
-    setFilter(filter) {
-      this.wf.filter = filter;
-      this.expandedLengths.clear();
-      this._updateFilterButtons();
-      this._savePrivateState();
-      this.scheduleSearch(true);
-    }
-
-    _updateFilterButtons() {
-      document.querySelectorAll('[data-wf-filter]').forEach(btn => {
-        const active = btn.getAttribute('data-wf-filter') === this.wf.filter;
-        btn.classList.toggle('wf-pill-active', active);
       });
     }
 
@@ -461,20 +413,16 @@
     }
 
     runSearchNow() {
-      const statusEl = document.getElementById('wf-results-meta');
       const container = document.getElementById('wf-results-list');
       if (!container) return;
 
       if (!this.dict.loaded) {
-        if (statusEl) statusEl.textContent = 'Loading Merriam-Webster Scrabble dictionary…';
         container.innerHTML = `<div class="wf-empty-state">Loading official US Scrabble dictionary…</div>`;
         return;
       }
 
-      const t0 = performance.now();
-
       if (this.wf.subTab === 'hooks') {
-        this._renderHooksView(container, statusEl);
+        this._renderHooksView(container);
         return;
       }
 
@@ -482,7 +430,6 @@
       if (this.wf.subTab === 'slots') {
         const hasAnyInput = this.wf.rack.length > 0 || this.wf.slots.some(s => s.letter);
         if (!hasAnyInput) {
-          if (statusEl) statusEl.textContent = 'Enter your rack tiles and place board letters in slots';
           container.innerHTML = `
             <div class="wf-empty-state">
               <div class="wf-empty-title">Board Pattern &amp; Gap Finder</div>
@@ -497,13 +444,11 @@
           sortBy: 'lenAlpha'
         });
       } else {
-        const browsingCheatSheet = !this.wf.rack && (this.wf.filter === 'two' || this.wf.filter === 'qnou');
-        if (!this.wf.rack && !this.wf.anchors && !this.wf.startsWith && !this.wf.contains && !this.wf.endsWith && !browsingCheatSheet) {
-          if (statusEl) statusEl.textContent = `US Scrabble (NWL) • ${this.dict.wordCount.toLocaleString()} words`;
+        if (!this.wf.rack && !this.wf.anchors && !this.wf.startsWith && !this.wf.contains && !this.wf.endsWith) {
           container.innerHTML = `
             <div class="wf-empty-state">
               <div class="wf-empty-title">Ready to Find Words</div>
-              <p>Type your tiles in <strong>My Rack</strong> above, optionally add a board letter to play through, or tap <strong>2-Letter</strong> / <strong>Q no U</strong> to browse handy lists.</p>
+              <p>Type your tiles in <strong>My Rack</strong> above, and optionally add a board letter to play through.</p>
             </div>`;
           return;
         }
@@ -513,18 +458,13 @@
           startsWith: this.wf.startsWith,
           contains: this.wf.contains,
           endsWith: this.wf.endsWith,
-          filter: this.wf.filter,
+          filter: 'all',
           sortBy: 'lenAlpha'
         });
       }
 
-      const elapsed = Math.max(1, Math.round(performance.now() - t0));
       this.lastResults = out.results;
       this.lastTotalMatches = out.totalMatches;
-
-      if (statusEl) {
-        statusEl.textContent = `${out.totalMatches.toLocaleString()} ${out.totalMatches === 1 ? 'word' : 'words'} • A–Z by length • ${elapsed}ms`;
-      }
 
       if (out.results.length === 0) {
         container.innerHTML = `
@@ -630,11 +570,11 @@
       return cellBtn + this._renderExpandedDetails(item);
     }
 
-    _initPlayDraft(item) {
+    _initPlayDraft() {
       const ctx = this.getPlayersContext();
       this.playDraft = {
         points: '',
-        bingo: Boolean(item && item.isBingo),
+        bingo: false,
         playerIndex: Math.max(0, Math.min((ctx.players.length || 1) - 1, ctx.activePlayerIndex || 0))
       };
     }
@@ -735,7 +675,18 @@
 
           <!-- Tally & Play Word Controls -->
           <div class="wf-play-dock">
-            ${playerPillsHtml}
+            <div class="wf-play-top-row">
+              ${playerPillsHtml}
+              <button
+                id="wf-play-bingo-btn"
+                type="button"
+                onclick="wordFinder.togglePlayDraftBingo()"
+                class="wf-play-bingo-btn ${this.playDraft.bingo ? 'wf-play-bingo-on' : ''}"
+                title="Add +50 Bingo bonus for using all 7 tiles"
+              >
+                ${this.playDraft.bingo ? '★ +50 Bingo' : '+50 Bingo'}
+              </button>
+            </div>
             <div class="wf-play-score-row">
               <div class="wf-play-pts-wrap">
                 <span class="wf-play-pts-lbl">Pts</span>
@@ -752,17 +703,6 @@
                   class="wf-play-pts-input"
                 />
               </div>
-              <button
-                id="wf-play-bingo-btn"
-                type="button"
-                onclick="wordFinder.togglePlayDraftBingo()"
-                class="wf-play-bingo-btn ${this.playDraft.bingo ? 'wf-play-bingo-on' : ''}"
-                title="Add +50 Bingo bonus for using all 7 tiles"
-              >
-                ${this.playDraft.bingo ? '★ +50 Bingo' : '+50 Bingo'}
-              </button>
-            </div>
-            <div class="wf-detail-actions">
               <button id="wf-play-submit-btn" type="button" onclick="wordFinder.playWord('${esc(item.word)}')" class="wf-act-btn wf-act-primary wf-act-grow">
                 ${submitLabel}
               </button>
@@ -848,10 +788,9 @@
     }
 
     // ---- Hooks & Board View (Tab 3) ----
-    _renderHooksView(container, statusEl) {
+    _renderHooksView(container) {
       const boardWord = this.wf.hookWord;
       if (!boardWord) {
-        if (statusEl) statusEl.textContent = 'Tap any played word chip above or type a board word';
         container.innerHTML = `
           <div class="wf-empty-state">
             <div class="wf-empty-title">Hook &amp; Extension Explorer</div>
@@ -863,10 +802,6 @@
       const data = this.dict.exploreHooks(boardWord, this.wf.rack, 150);
       this.lastHookData = data;
       this.lastResults = data.extensions;
-
-      if (statusEl) {
-        statusEl.textContent = `${data.frontHooks.length} front · ${data.backHooks.length} back · ${data.totalExtensions} extensions`;
-      }
 
       const renderHookChips = (hooks, prefix) => {
         if (hooks.length === 0) return `<span class="wf-none-text">None</span>`;

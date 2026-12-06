@@ -19,7 +19,7 @@
 
   <!-- Local Compiled Stylesheets (100% offline-ready) -->
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./app.css?v=11" />
+  <link rel="stylesheet" href="./app.css?v=12" />
 
   <!-- Optional Google Fonts: Inter & JetBrains Mono (cached by Service Worker, safe offline fallback) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -123,102 +123,20 @@
             Mom's Turn
           </span>
         </div>
-        <button id="add-player-inline-btn" onclick="openAddPlayerModal()" class="text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:underline flex items-center gap-1 shrink-0 py-0.5 px-1">
-          <span>+ Player</span>
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="logPassTurn()" class="text-xs font-semibold text-stone-500 dark:text-stone-400 hover:underline py-0.5 px-1">
+            Pass (0)
+          </button>
+          <button id="add-player-inline-btn" onclick="openAddPlayerModal()" class="text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:underline flex items-center gap-1 shrink-0 py-0.5 px-1">
+            <span>+ Player</span>
+          </button>
+        </div>
       </div>
 
       <!-- Dynamic Player Columns Container -->
       <div id="scoreboard-grid" class="grid grid-cols-2 gap-2 sm:gap-4 flex-1 min-h-0">
         <!-- Populated by JS -->
       </div>
-    </section>
-
-    <!-- Bottom Manual Word & Point Entry Dock -->
-    <section aria-label="Add Word Score" class="shrink-0 z-20 bg-white/95 dark:bg-felt-cardDark/95 backdrop-blur-md rounded-2xl shadow-xl border border-stone-200/90 dark:border-emerald-800/80 p-3 sm:p-4 pb-safe">
-      
-      <!-- Top Row: Active Player Switcher Pills + Pass Shortcut -->
-      <div class="flex items-center justify-between gap-2 mb-2.5">
-        <div id="player-selector-bar" class="flex items-center gap-1.5 overflow-x-auto p-1 -m-1">
-          <!-- Populated by JS -->
-        </div>
-        <button type="button" onclick="logPassTurn()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-200/80 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition shrink-0">
-          Pass (0)
-        </button>
-      </div>
-
-      <!-- Main Side-by-Side Entry Row: Word Input + Manual Points Input + +50 Bingo + Add -->
-      <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-stretch">
-        <!-- Word Text Input with Clear & Dictionary Check -->
-        <div class="relative flex items-center">
-          <input
-            id="word-input"
-            type="text"
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="characters"
-            spellcheck="false"
-            placeholder="Word played (e.g. QUARTZ)..."
-            class="w-full pl-3.5 pr-24 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-900/80 border border-stone-300 dark:border-emerald-800 font-bold tracking-wider uppercase text-base text-stone-900 dark:text-stone-100 placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-          />
-          <button id="clear-word-btn" type="button" onclick="resetEntryForm()" class="hidden absolute right-16 top-1/2 -translate-y-1/2 p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200" title="Clear" aria-label="Clear entry">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-          </button>
-          <button id="verify-word-btn" type="button" onclick="verifyWordDictionary()" title="Check word in English dictionary" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg bg-stone-200/90 dark:bg-stone-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-semibold text-stone-700 dark:text-stone-300 transition">
-            Check
-          </button>
-        </div>
-
-        <!-- Manual Points Input + +50 Bingo Toggle + Add Button -->
-        <div class="flex items-center gap-1.5">
-          <!-- Manual Points Numeric Input -->
-          <div class="flex-1 sm:w-28 flex items-center bg-stone-100 dark:bg-stone-900/80 border border-stone-300 dark:border-emerald-800 rounded-xl px-2.5 py-2 focus-within:ring-2 focus-within:ring-emerald-600">
-            <span class="text-[11px] font-bold uppercase tracking-wide text-stone-400 dark:text-stone-500 mr-1">Pts</span>
-            <input
-              id="points-input"
-              type="number"
-              inputmode="numeric"
-              min="0"
-              placeholder="0"
-              aria-label="Word Point Value"
-              class="w-full bg-transparent font-mono font-extrabold text-base sm:text-lg text-right text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none"
-            />
-          </div>
-
-          <!-- +50 Bingo Bonus Toggle -->
-          <button
-            type="button"
-            id="btn-bingo"
-            onclick="toggleBingo()"
-            class="px-3 py-2.5 rounded-xl text-xs font-extrabold border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 transition whitespace-nowrap flex items-center gap-1"
-            title="Add +50 Bingo Bonus for using all 7 tiles"
-          >
-            <span>+50 Bingo</span>
-          </button>
-
-          <!-- Submit Turn Button -->
-          <button
-            type="button"
-            id="add-score-btn"
-            onclick="submitTurnScore()"
-            class="px-4 py-2.5 rounded-xl bg-[#1e3a2f] hover:bg-emerald-800 active:scale-[0.98] text-white font-bold text-sm shadow-md flex items-center gap-1.5 transition shrink-0"
-          >
-            <span id="add-btn-label">Add</span>
-            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Subtle 7+ Letter Bingo Hint (Non-intrusive visual prompt) -->
-      <div id="bingo-hint-bar" class="hidden mt-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300/80 dark:border-amber-700/70 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
-        <span>✨ 7+ letters typed! Used all 7 rack tiles?</span>
-        <button type="button" onclick="toggleBingo()" class="font-extrabold underline text-amber-800 dark:text-amber-300 shrink-0">
-          Apply +50 Bingo
-        </button>
-      </div>
-
-      <!-- Dictionary Verification Result Banner (Hidden until checked) -->
-      <div id="dict-status-bar" class="hidden mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2"></div>
     </section>
   </main>
 
@@ -233,7 +151,6 @@
         </div>
         <div class="wf-rack-actions">
           <button type="button" onclick="wordFinder.addBlankTile()" class="wf-mini-btn wf-mini-btn-amber" title="Add a blank wildcard tile (?)">+ Blank ?</button>
-          <button type="button" onclick="wordFinder.shuffleRack()" class="wf-mini-btn" title="Shuffle your rack tiles">Shuffle</button>
           <button id="wf-rack-clear-btn" type="button" onclick="wordFinder.clearRack()" class="wf-mini-btn wf-mini-btn-danger hidden" title="Clear rack">Clear</button>
         </div>
       </div>
@@ -269,7 +186,7 @@
         <button id="wf-subtab-hooks" type="button" onclick="wordFinder.setSubTab('hooks')" class="wf-subtab-btn">Hooks &amp; Board</button>
       </div>
 
-      <!-- Sub-panel 1: Rack + Quick Board Anchor + Rescue Filters -->
+      <!-- Sub-panel 1: Rack + Quick Board Anchor + Starts/Contains/Ends -->
       <div id="wf-panel-find">
         <div class="wf-inline-row">
           <input
@@ -282,13 +199,9 @@
             placeholder="Play through board letter(s) (optional, e.g. R or ST)"
             class="wf-field-input"
           />
-          <button type="button" onclick="wordFinder.toggleAdvanced()" class="wf-adv-btn" title="Starts with / Contains / Ends with">
-            Filters
-            <span id="wf-adv-dot" class="wf-adv-dot hidden"></span>
-          </button>
         </div>
 
-        <div id="wf-advanced-panel" class="wf-advanced-grid hidden">
+        <div id="wf-advanced-panel" class="wf-advanced-grid">
           <div>
             <label for="wf-starts-input" class="wf-small-label">Starts with</label>
             <input id="wf-starts-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. RE" class="wf-field-input" />
@@ -301,15 +214,6 @@
             <label for="wf-ends-input" class="wf-small-label">Ends with</label>
             <input id="wf-ends-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. ED" class="wf-field-input" />
           </div>
-        </div>
-
-        <div class="wf-pills-row score-scroll">
-          <button type="button" data-wf-filter="all" onclick="wordFinder.setFilter('all')" class="wf-pill-btn wf-pill-active">All</button>
-          <button type="button" data-wf-filter="bingos" onclick="wordFinder.setFilter('bingos')" class="wf-pill-btn">★ Bingos</button>
-          <button type="button" data-wf-filter="two" onclick="wordFinder.setFilter('two')" class="wf-pill-btn">2-Letter</button>
-          <button type="button" data-wf-filter="qnou" onclick="wordFinder.setFilter('qnou')" class="wf-pill-btn">Q no U</button>
-          <button type="button" data-wf-filter="vowels" onclick="wordFinder.setFilter('vowels')" class="wf-pill-btn">Vowel Dump</button>
-          <button type="button" data-wf-filter="highvalue" onclick="wordFinder.setFilter('highvalue')" class="wf-pill-btn">J/Q/X/Z/K</button>
         </div>
       </div>
 
@@ -347,19 +251,10 @@
           <button type="button" onclick="wordFinder.wf.hookWord=''; document.getElementById('wf-hook-input').value=''; wordFinder.runSearchNow();" class="wf-mini-btn">Clear</button>
         </div>
       </div>
-
-      <div class="wf-legend">
-        <span class="wf-legend-item"><span class="wf-legend-text-rack">ABC</span> Rack</span>
-        <span class="wf-legend-item"><span class="wf-ch-board">A</span> On Board</span>
-        <span class="wf-legend-item"><span class="wf-ch-blank">?</span> Blank</span>
-      </div>
     </div>
 
     <!-- Scrollable Results Area -->
     <div class="wf-results-wrap">
-      <div class="wf-results-header">
-        <span id="wf-results-meta" class="wf-results-meta">Loading US Scrabble dictionary…</span>
-      </div>
       <div id="wf-results-list" class="wf-results-list score-scroll"></div>
     </div>
   </section>
@@ -532,7 +427,7 @@
         <!-- Refresh / Check for App Update (for Installed Phone/Tablet PWAs) -->
         <button type="button" onclick="forceRefreshAppUpdate()" class="w-full p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-900 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 font-bold text-xs flex items-center justify-between border border-stone-200 dark:border-emerald-800/70 transition">
           <span>↻ Refresh &amp; Check for App Update</span>
-          <span class="font-mono text-[10px] text-stone-400">v11</span>
+          <span class="font-mono text-[10px] text-stone-400">v12</span>
         </button>
 
         <!-- Completed Games History -->
@@ -640,9 +535,9 @@
     </div>
   </div>
 
-  <script src="./js/dictionary.js?v=11"></script>
-  <script src="./js/wordfinder.js?v=11"></script>
-  <script src="./js/sync.js?v=11"></script>
+  <script src="./js/dictionary.js?v=12"></script>
+  <script src="./js/wordfinder.js?v=12"></script>
+  <script src="./js/sync.js?v=12"></script>
   <script>
     /* ==========================================================================
        1. SCRABBLE CONSTANTS & LETTER DISTRIBUTIONS
@@ -679,13 +574,6 @@
       theme: 'light'
     };
 
-    // Ephemeral state for the current word entry bar
-    let entryDraft = {
-      word: '',
-      basePoints: '',
-      bingo: false
-    };
-
     // Ephemeral state for End-Game Wizard
     let endGameState = {
       wentOutPlayerId: 'p1', // playerId or 'NONE' if everyone stuck/blocked
@@ -695,7 +583,6 @@
     // Ephemeral state for editing an existing entry or renaming a player
     let editingTarget = { playerId: null, entryId: null };
     let renamingPlayerId = null;
-    let dictCheckSeq = 0;
 
     function loadState() {
       try {
@@ -881,7 +768,6 @@
     function renderAll(opts = {}) {
       const shouldPush = opts.pushSync !== false;
       renderScoreboard();
-      renderPlayerSelector();
       updateRemainingTileBadge();
       renderRunningTallyBar();
       if (wordFinder) wordFinder.renderBoardWordChips();
@@ -1039,75 +925,9 @@
       }).join('');
     }
 
-    function renderPlayerSelector() {
-      const bar = document.getElementById('player-selector-bar');
-      bar.innerHTML = state.players.map((p, idx) => {
-        const active = idx === state.activePlayerIndex;
-        return `
-          <button
-            type="button"
-            onclick="selectActivePlayer(${idx})"
-            class="px-3 py-1 rounded-xl text-xs font-bold border-2 transition whitespace-nowrap ${
-              active
-                ? 'bg-[#1e3a2f] text-amber-300 border-amber-400/80 shadow-sm'
-                : 'bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-transparent hover:bg-stone-300 dark:hover:bg-stone-700'
-            }"
-          >
-            ${escapeHtml(p.name)}
-          </button>
-        `;
-      }).join('');
-    }
-
     /* ==========================================================================
-       6. MANUAL WORD & POINT ENTRY WITH +50 BINGO TOGGLE
+       6. MODAL KEYBOARD SHORTCUTS
        ========================================================================== */
-    const wordInputEl = document.getElementById('word-input');
-    const pointsInputEl = document.getElementById('points-input');
-
-    wordInputEl.addEventListener('input', (e) => {
-      const cleaned = e.target.value.toUpperCase().replace(/[^A-Z?]/g, '');
-      if (e.target.value !== cleaned) {
-        e.target.value = cleaned;
-      }
-      entryDraft.word = cleaned;
-
-      // Show a non-intrusive visual hint when 7+ letters are typed (never forces it)
-      const hintBar = document.getElementById('bingo-hint-bar');
-      if (cleaned.length >= 7 && !entryDraft.bingo) {
-        hintBar.classList.remove('hidden');
-      } else {
-        hintBar.classList.add('hidden');
-      }
-
-      dictCheckSeq++;
-      document.getElementById('dict-status-bar').classList.add('hidden');
-      document.getElementById('clear-word-btn').classList.toggle('hidden', cleaned.length === 0 && !pointsInputEl.value);
-    });
-
-    pointsInputEl.addEventListener('input', (e) => {
-      if (e.target.value && Number(e.target.value) < 0) {
-        e.target.value = String(Math.abs(parseInt(e.target.value, 10) || 0));
-      }
-      entryDraft.basePoints = e.target.value;
-      document.getElementById('clear-word-btn').classList.toggle('hidden', !wordInputEl.value && !e.target.value);
-      updateEntryPreviewUI();
-    });
-
-    wordInputEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        pointsInputEl.focus();
-      }
-    });
-
-    pointsInputEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        submitTurnScore();
-      }
-    });
-
     document.getElementById('edit-word-field').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -1129,50 +949,6 @@
       }
     });
 
-    function toggleBingo() {
-      entryDraft.bingo = !entryDraft.bingo;
-      if (entryDraft.bingo) {
-        document.getElementById('bingo-hint-bar').classList.add('hidden');
-      } else if (entryDraft.word.length >= 7) {
-        document.getElementById('bingo-hint-bar').classList.remove('hidden');
-      }
-      updateEntryPreviewUI();
-    }
-
-    function updateEntryPreviewUI() {
-      const bingoBtn = document.getElementById('btn-bingo');
-      const addBtnLabel = document.getElementById('add-btn-label');
-      const rawPts = parseInt(pointsInputEl.value, 10);
-      const hasPts = !isNaN(rawPts) && rawPts >= 0;
-      const totalTurnPts = (hasPts ? rawPts : 0) + (entryDraft.bingo ? 50 : 0);
-
-      bingoBtn.className = entryDraft.bingo
-        ? 'px-3 py-2.5 rounded-xl text-xs font-extrabold bg-amber-400 text-stone-950 shadow-sm ring-2 ring-amber-300 transition whitespace-nowrap flex items-center gap-1'
-        : 'px-3 py-2.5 rounded-xl text-xs font-extrabold border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 transition whitespace-nowrap flex items-center gap-1';
-
-      bingoBtn.innerHTML = entryDraft.bingo ? '<span>★ +50 Bingo</span>' : '<span>+50 Bingo</span>';
-
-      if (hasPts || entryDraft.bingo) {
-        addBtnLabel.textContent = `Add (${totalTurnPts})`;
-      } else {
-        addBtnLabel.textContent = 'Add';
-      }
-    }
-
-    function resetEntryForm() {
-      entryDraft = {
-        word: '',
-        basePoints: '',
-        bingo: false
-      };
-      wordInputEl.value = '';
-      pointsInputEl.value = '';
-      document.getElementById('clear-word-btn').classList.add('hidden');
-      document.getElementById('bingo-hint-bar').classList.add('hidden');
-      document.getElementById('dict-status-bar').classList.add('hidden');
-      updateEntryPreviewUI();
-    }
-
     /* ==========================================================================
        7. LOGGING TURNS, UNDO, EDITING & PLAYER MANAGEMENT
        ========================================================================== */
@@ -1180,59 +956,6 @@
       if (index >= 0 && index < state.players.length) {
         state.activePlayerIndex = index;
         renderAll();
-      }
-    }
-
-    function submitTurnScore() {
-      const rawWord = wordInputEl.value.trim().toUpperCase();
-      const rawPtsStr = pointsInputEl.value.trim();
-      const parsedPts = parseInt(rawPtsStr, 10);
-      const hasEnteredPts = rawPtsStr !== '' && !isNaN(parsedPts);
-      const enteredPts = hasEnteredPts ? Math.max(0, parsedPts) : 0;
-      const bingoBonus = entryDraft.bingo ? 50 : 0;
-      const totalPoints = enteredPts + bingoBonus;
-
-      if (!rawWord && !hasEnteredPts && !entryDraft.bingo) {
-        showToast('Enter a word and point value (or tap Pass)', 'warning');
-        wordInputEl.focus();
-        return;
-      }
-
-      if (rawWord && !hasEnteredPts && !entryDraft.bingo) {
-        showToast(`Enter points for "${rawWord}" (or tap Pass)`, 'warning');
-        pointsInputEl.focus();
-        return;
-      }
-
-      const player = state.players[state.activePlayerIndex];
-      const entryId = 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-      const usedLetters = rawWord.replace(/[^A-Z?]/g, '').split('');
-
-      const newEntry = {
-        id: entryId,
-        word: rawWord || 'PLAY',
-        basePoints: enteredPts,
-        points: totalPoints,
-        bingo: entryDraft.bingo,
-        usedLetters
-      };
-
-      player.entries.push(newEntry);
-      state.turnHistory.push({ playerId: player.id, entryId });
-
-      // Advance to next player automatically
-      state.activePlayerIndex = (state.activePlayerIndex + 1) % state.players.length;
-
-      resetEntryForm();
-      renderAll();
-
-      // Auto-scroll that player's column to the bottom
-      const scroller = document.getElementById(`player-scroll-${player.id}`);
-      if (scroller) scroller.scrollTop = scroller.scrollHeight;
-
-      if (newEntry.bingo) {
-        triggerConfetti();
-        showToast(`★ BINGO! +${totalPoints} pts for ${player.name}!`, 'success');
       }
     }
 
@@ -1250,7 +973,6 @@
       });
       state.turnHistory.push({ playerId: player.id, entryId });
       state.activePlayerIndex = (state.activePlayerIndex + 1) % state.players.length;
-      resetEntryForm();
       renderAll();
 
       const scroller = document.getElementById(`player-scroll-${player.id}`);
@@ -1427,87 +1149,6 @@
       } else {
         openGameMenuModal();
       }
-    }
-
-    /* ==========================================================================
-       8. DICTIONARY CHECKER (OFFLINE CSW21 + ON-TAP DEFINITIONS)
-       ========================================================================== */
-    async function verifyWordDictionary() {
-      const raw = wordInputEl.value.trim().toUpperCase();
-      const statusBar = document.getElementById('dict-status-bar');
-
-      if (!raw) {
-        showToast('Type a word first to check it', 'warning');
-        return;
-      }
-
-      if (raw.includes('?')) {
-        statusBar.classList.remove('hidden');
-        statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700';
-        statusBar.innerHTML = `
-          <div>
-            <span class="font-bold">Blank tile (?):</span> Replace <strong>?</strong> with the letter it represents to verify spelling.
-          </div>
-          <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
-        `;
-        return;
-      }
-
-      const word = raw.toUpperCase().replace(/[^A-Z]/g, '');
-      if (!word || word.length < 2) {
-        showToast('Type at least 2 letters A–Z to check', 'warning');
-        return;
-      }
-
-      const reqId = ++dictCheckSeq;
-      statusBar.classList.remove('hidden');
-
-      if (!scrabbleDict.loaded) {
-        statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300';
-        statusBar.innerHTML = `<span>Loading Scrabble dictionary to check <strong>${escapeHtml(word)}</strong>…</span>`;
-        try {
-          await scrabbleDict.load();
-        } catch (_) {}
-        if (reqId !== dictCheckSeq) return;
-      }
-
-      if (scrabbleDict.loaded) {
-        const isLegal = scrabbleDict.isValid(word);
-        if (isLegal) {
-          const offlineGloss = scrabbleDict.getOfflineGloss(word);
-          statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700';
-          statusBar.innerHTML = `
-            <div class="truncate">
-              <span class="font-extrabold">✓ VALID:</span>
-              <span id="dict-def-inline" class="italic">${offlineGloss ? escapeHtml(offlineGloss.definition) : 'Official Merriam-Webster Scrabble word.'}</span>
-            </div>
-            <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
-          `;
-          // Enrich definition asynchronously if online
-          const def = await scrabbleDict.fetchDefinition(word);
-          if (reqId !== dictCheckSeq) return;
-          const inlineEl = document.getElementById('dict-def-inline');
-          if (inlineEl && def && def.definition) {
-            inlineEl.textContent = def.definition;
-          }
-        } else {
-          statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-rose-100 dark:bg-rose-950/80 text-rose-900 dark:text-rose-200 border border-rose-300 dark:border-rose-700';
-          statusBar.innerHTML = `
-            <div>
-              <span class="font-extrabold">✕ NOT FOUND:</span> "${escapeHtml(word)}" is not in the Merriam-Webster (NWL) Scrabble dictionary.
-            </div>
-            <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
-          `;
-        }
-        return;
-      }
-
-      // Emergency fallback if local dictionary failed to load
-      statusBar.className = 'mt-2 px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2 bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700';
-      statusBar.innerHTML = `
-        <div><span class="font-bold">Dictionary unavailable:</span> Reload the page to finish caching the dictionary.</div>
-        <button type="button" onclick="this.parentElement.classList.add('hidden')" class="font-bold opacity-70 hover:opacity-100 shrink-0">✕</button>
-      `;
     }
 
     /* ==========================================================================
@@ -2085,7 +1726,6 @@
       state.activePlayerIndex = 0;
       state.turnHistory = [];
       state.manualBagAdjustments = {};
-      resetEntryForm();
       renderAll();
       showToast('New game started!', 'success');
     }

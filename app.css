@@ -1424,9 +1424,16 @@
 .wf-play-dock {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   padding-top: 7px;
   border-top: 1px dashed var(--wf-border);
+}
+.wf-play-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 .wf-play-players {
   display: flex;
@@ -1462,7 +1469,8 @@
   gap: 7px;
 }
 .wf-play-pts-wrap {
-  flex: 1;
+  width: 110px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   background: var(--wf-surface);
@@ -1492,14 +1500,16 @@
 }
 .wf-play-pts-input:focus { outline: none; }
 .wf-play-bingo-btn {
-  padding: 7px 12px;
-  border-radius: 11px;
-  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
   font-weight: 800;
   border: 1.5px solid rgba(245, 158, 11, 0.75);
   background: var(--wf-amber-soft);
   color: var(--wf-amber-text);
   white-space: nowrap;
+  flex-shrink: 0;
+  margin-left: auto;
   transition: all 0.12s ease;
 }
 .wf-play-bingo-btn.wf-play-bingo-on {
