@@ -19,7 +19,7 @@
 
   <!-- Local Compiled Stylesheets (100% offline-ready) -->
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./app.css?v=12" />
+  <link rel="stylesheet" href="./app.css?v=13" />
 
   <!-- Optional Google Fonts: Inter & JetBrains Mono (cached by Service Worker, safe offline fallback) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -168,12 +168,8 @@
         />
       </div>
 
-      <!-- Tactile Wooden Tile Tray (Tap a tile to remove it) -->
-      <div id="wf-rack-tray" class="wf-rack-tray"></div>
-
-      <!-- Synced 1-Tap "On the Board" Words from Current Game -->
+      <!-- Synced 1-Tap Played Board Words from Current Game -->
       <div id="wf-board-chips-bar" class="wf-board-chips-bar hidden">
-        <span class="wf-board-chips-label">On board:</span>
         <div id="wf-board-chips-list" class="wf-board-chips-list score-scroll"></div>
       </div>
     </div>
@@ -232,7 +228,6 @@
           </div>
         </div>
         <div id="wf-slots-grid" class="wf-slots-grid score-scroll"></div>
-        <div class="wf-slots-help">Type letters already on the board into squares; leave blank squares for your rack.</div>
       </div>
 
       <!-- Sub-panel 3: Hooks, Extensions & Parallel Plays -->
@@ -427,7 +422,7 @@
         <!-- Refresh / Check for App Update (for Installed Phone/Tablet PWAs) -->
         <button type="button" onclick="forceRefreshAppUpdate()" class="w-full p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-900 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 font-bold text-xs flex items-center justify-between border border-stone-200 dark:border-emerald-800/70 transition">
           <span>↻ Refresh &amp; Check for App Update</span>
-          <span class="font-mono text-[10px] text-stone-400">v12</span>
+          <span class="font-mono text-[10px] text-stone-400">v13</span>
         </button>
 
         <!-- Completed Games History -->
@@ -535,9 +530,9 @@
     </div>
   </div>
 
-  <script src="./js/dictionary.js?v=12"></script>
-  <script src="./js/wordfinder.js?v=12"></script>
-  <script src="./js/sync.js?v=12"></script>
+  <script src="./js/dictionary.js?v=13"></script>
+  <script src="./js/wordfinder.js?v=13"></script>
+  <script src="./js/sync.js?v=13"></script>
   <script>
     /* ==========================================================================
        1. SCRABBLE CONSTANTS & LETTER DISTRIBUTIONS

@@ -13,11 +13,6 @@
   'use strict';
 
   const WF_STORAGE_KEY = 'scrabble_wordfinder_private_v1';
-  const LETTER_PTS = {
-    A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1, J: 8,
-    K: 5, L: 1, M: 3, N: 1, O: 1, P: 3, Q: 10, R: 1, S: 1, T: 1,
-    U: 1, V: 4, W: 4, X: 8, Y: 4, Z: 10, '?': 0
-  };
 
   function esc(str) {
     return String(str)
@@ -55,8 +50,6 @@
         startsWith: '',
         contains: '',
         endsWith: '',
-        showAdvanced: false,
-        filter: 'all', // 'all' | 'bingos' | 'two' | 'qnou' | 'vowels' | 'highvalue'
         slots: Array.from({ length: 7 }, () => ({ letter: '' })),
         lockStart: false,
         lockEnd: false,
@@ -172,16 +165,6 @@
       this.scheduleSearch(true);
     }
 
-    removeRackTileAt(index) {
-      if (index < 0 || index >= this.wf.rack.length) return;
-      this.wf.rack = this.wf.rack.slice(0, index) + this.wf.rack.slice(index + 1);
-      const input = document.getElementById('wf-rack-input');
-      if (input) input.value = this.wf.rack;
-      this._savePrivateState();
-      this.renderRackTray();
-      this.scheduleSearch(true);
-    }
-
     clearRack() {
       this.wf.rack = '';
       const input = document.getElementById('wf-rack-input');
@@ -195,36 +178,11 @@
     }
 
     renderRackTray() {
-      const tray = document.getElementById('wf-rack-tray');
       const countEl = document.getElementById('wf-rack-count');
       const clearBtn = document.getElementById('wf-rack-clear-btn');
-      if (!tray) return;
-
-      const letters = this.wf.rack.split('');
-      if (countEl) countEl.textContent = `${letters.length}/7`;
-      if (clearBtn) clearBtn.classList.toggle('hidden', letters.length === 0);
-
-      if (letters.length === 0) {
-        tray.innerHTML = `<span class="wf-tray-empty">Type your rack tiles above (use <strong>?</strong> for blank tiles)</span>`;
-        return;
-      }
-
-      tray.innerHTML = letters.map((ch, idx) => {
-        const isBlank = ch === '?';
-        const pts = LETTER_PTS[ch] ?? 0;
-        return `
-          <button
-            type="button"
-            onclick="wordFinder.removeRackTileAt(${idx})"
-            title="Tap to remove ${isBlank ? 'blank tile' : ch}"
-            class="wf-rack-tile ${isBlank ? 'wf-tile-blank' : 'scrabble-tile'}"
-          >
-            <span class="wf-tile-ch">${isBlank ? '?' : ch}</span>
-            <span class="wf-tile-pt">${pts}</span>
-            <span class="wf-tile-x" aria-hidden="true">×</span>
-          </button>
-        `;
-      }).join('');
+      const count = this.wf.rack.length;
+      if (countEl) countEl.textContent = `${count}/7`;
+      if (clearBtn) clearBtn.classList.toggle('hidden', count === 0);
     }
 
     // ---- Synced "On the Board" Word Chips ----
@@ -793,8 +751,8 @@
       if (!boardWord) {
         container.innerHTML = `
           <div class="wf-empty-state">
-            <div class="wf-empty-title">Hook &amp; Extension Explorer</div>
-            <p>Type any word currently on the board—or tap one of the <strong>On board</strong> chips above—to see front/back hooks, extensions with your rack, and parallel 2-letter plays.</p>
+            <div class="wf-empty-title">Hooks &amp; Board</div>
+            <p>Type a word on the board—or tap a played word pill above—to see hooks, extensions, and 2-letter cross combos.</p>
           </div>`;
         return;
       }
@@ -803,70 +761,48 @@
       this.lastHookData = data;
       this.lastResults = data.extensions;
 
-      const renderHookChips = (hooks, prefix) => {
-        if (hooks.length === 0) return `<span class="wf-none-text">None</span>`;
-        return hooks.map(h => `
-          <button
-            type="button"
-            onclick="wordFinder.inspectBoardWord('${esc(h.word)}')"
-            class="wf-hook-chip ${h.inRack ? 'wf-hook-inrack' : ''}"
-            title="${esc(h.word)}${h.inRack ? ' — you have this tile!' : ''}"
-          >
-            <span class="wf-hook-letter">${prefix ? h.letter + '·' : '·' + h.letter}</span>
-            <span class="wf-hook-word">${esc(h.word)}</span>
-          </button>
-        `).join('');
-      };
+      const renderHookChips = (hooks, prefix) => hooks.map(h => `
+        <button
+          type="button"
+          onclick="wordFinder.inspectBoardWord('${esc(h.word)}')"
+          class="wf-hook-chip ${h.inRack ? 'wf-hook-inrack' : ''}"
+          title="${esc(h.word)}${h.inRack ? ' — you have this tile!' : ''}"
+        >
+          <span class="wf-hook-letter">${prefix ? h.letter + '·' : '·' + h.letter}</span>
+          <span class="wf-hook-word">${esc(h.word)}</span>
+        </button>
+      `).join('');
 
-      const parallelHtml = data.parallelPairs.length === 0
-        ? `<span class="wf-none-text">Add rack tiles to filter playable parallel 2-letter combos</span>`
-        : data.parallelPairs.map(p => `
-            <div class="wf-parallel-row">
-              <span class="wf-parallel-anchor">${p.letter}</span>
-              <div class="wf-parallel-combos">
-                ${[...p.before, ...p.after].map(pair => `<span class="wf-pair-chip">${pair}</span>`).join('')}
-              </div>
+      const hooksCardHtml = (data.frontHooks.length > 0 || data.backHooks.length > 0)
+        ? `<div class="wf-hook-card">
+            ${data.frontHooks.length > 0 ? `<div class="wf-hook-chips">${renderHookChips(data.frontHooks, true)}</div>` : ''}
+            ${data.backHooks.length > 0 ? `<div class="wf-hook-chips">${renderHookChips(data.backHooks, false)}</div>` : ''}
+          </div>`
+        : '';
+
+      const parallelCardHtml = data.parallelPairs.length > 0
+        ? `<div class="wf-hook-card">
+            <div class="wf-parallel-list">
+              ${data.parallelPairs.map(p => `
+                <div class="wf-parallel-row">
+                  <span class="wf-parallel-anchor">${p.letter}</span>
+                  <div class="wf-parallel-combos">
+                    ${[...p.before, ...p.after].map(pair => `<span class="wf-pair-chip">${pair}</span>`).join('')}
+                  </div>
+                </div>
+              `).join('')}
             </div>
-          `).join('');
+          </div>`
+        : '';
 
-      const extHtml = data.extensions.length === 0
-        ? `<div class="wf-none-text" style="padding:8px 0;">No longer extensions found with current rack tiles.</div>`
-        : this._renderGroupedByLength(data.extensions);
+      const extHtml = data.extensions.length > 0
+        ? `<div class="wf-ext-list">${this._renderGroupedByLength(data.extensions)}</div>`
+        : '';
 
-      container.innerHTML = `
-        <div class="wf-hooks-sections">
-          <div class="wf-hook-card">
-            <div class="wf-hook-header">
-              <span class="wf-hook-target">${esc(boardWord)}</span>
-              <span class="wf-valid-pill ${data.isValidWord ? 'wf-valid-yes' : 'wf-valid-no'}">
-                ${data.isValidWord ? '✓ Valid Word' : 'Not standalone word'}
-              </span>
-            </div>
-
-            <div class="wf-hook-group">
-              <div class="wf-hook-label">Front Hooks (_${esc(boardWord)}) ${this.wf.rack ? '<span class="wf-hook-hint">• glowing = in your rack</span>' : ''}</div>
-              <div class="wf-hook-chips">${renderHookChips(data.frontHooks, true)}</div>
-            </div>
-
-            <div class="wf-hook-group">
-              <div class="wf-hook-label">Back Hooks (${esc(boardWord)}_)</div>
-              <div class="wf-hook-chips">${renderHookChips(data.backHooks, false)}</div>
-            </div>
-          </div>
-
-          <div class="wf-hook-card">
-            <div class="wf-hook-label">Parallel 2-Letter Cross Combos ${this.wf.rack ? '(from your rack)' : '(all US Scrabble)'}</div>
-            <div class="wf-parallel-list">${parallelHtml}</div>
-          </div>
-
-          <div class="wf-hook-ext-section">
-            <div class="wf-hook-label" style="margin-bottom:6px;">
-              Extensions Containing "${esc(boardWord)}" (${data.totalExtensions})
-            </div>
-            <div class="wf-ext-list">${extHtml}</div>
-          </div>
-        </div>
-      `;
+      const allSections = hooksCardHtml + parallelCardHtml + extHtml;
+      container.innerHTML = allSections
+        ? `<div class="wf-hooks-sections">${allSections}</div>`
+        : `<div class="wf-empty-state">No hooks or extensions found for <strong>${esc(boardWord)}</strong>.</div>`;
     }
   }
 
