@@ -1,14 +1,14 @@
-const CACHE_NAME = 'scrabble-keeper-v15';
+const CACHE_NAME = 'scrabble-keeper-v16';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './app.css?v=15',
-  './manifest.json',
-  './js/dictionary.js?v=15',
-  './js/wordfinder.js?v=15',
-  './js/sync.js?v=15',
+  './app.css?v=16',
+  './manifest.json?v=16',
+  './js/dictionary.js?v=16',
+  './js/wordfinder.js?v=16',
+  './js/sync.js?v=16',
   './data/nwl2023.dat',
   './icons/icon.svg',
   './icons/icon-192.png',
