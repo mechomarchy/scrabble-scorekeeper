@@ -19,7 +19,38 @@
 
   <!-- Local Compiled Stylesheets (100% offline-ready) -->
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./app.css?v=14" />
+  <link rel="stylesheet" href="./app.css?v=15" />
+
+  <!-- Apply saved theme before first paint so Android/iOS safe-area bars never flash green -->
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('scrabble_keeper_state_v1');
+        if (!raw) return;
+        var saved = JSON.parse(raw);
+        var id = saved && saved.theme;
+        var map = {
+          light: { dark: false, bg: '#f4f1ea', tc: '#1e3a2f' },
+          dark: { dark: true, bg: '#14261f', tc: '#0f241c' },
+          white: { dark: false, bg: '#ffffff', tc: '#ffffff' },
+          vantablack: { dark: true, bg: '#000000', tc: '#000000' },
+          'tokyo-night': { dark: true, bg: '#1a1b26', tc: '#13141c' },
+          ethereal: { dark: true, bg: '#060b1e', tc: '#060b1e' },
+          'retro-82': { dark: true, bg: '#05182e', tc: '#020c17' },
+          'catppuccin-latte': { dark: false, bg: '#eff1f5', tc: '#6b32c9' }
+        };
+        var m = map[id];
+        if (!m) return;
+        var h = document.documentElement;
+        h.setAttribute('data-theme', id);
+        if (m.dark) h.classList.add('dark');
+        h.style.backgroundColor = m.bg;
+        h.style.colorScheme = m.dark ? 'dark' : 'light';
+        var mt = document.querySelector('meta[name="theme-color"]');
+        if (mt) mt.setAttribute('content', m.tc);
+      } catch (_) {}
+    })();
+  </script>
 
   <!-- Optional Google Fonts for Omarchy themes (safe offline system-font fallbacks) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -478,7 +509,7 @@
         <!-- Refresh / Check for App Update (for Installed Phone/Tablet PWAs) -->
         <button type="button" onclick="forceRefreshAppUpdate()" class="w-full p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-900 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 font-bold text-xs flex items-center justify-between border border-stone-200 dark:border-emerald-800/70 transition">
           <span>↻ Refresh &amp; Check for App Update</span>
-          <span class="font-mono text-[10px] text-stone-400">v14</span>
+          <span class="font-mono text-[10px] text-stone-400">v15</span>
         </button>
 
         <!-- Completed Games History -->
@@ -586,9 +617,9 @@
     </div>
   </div>
 
-  <script src="./js/dictionary.js?v=14"></script>
-  <script src="./js/wordfinder.js?v=14"></script>
-  <script src="./js/sync.js?v=14"></script>
+  <script src="./js/dictionary.js?v=15"></script>
+  <script src="./js/wordfinder.js?v=15"></script>
+  <script src="./js/sync.js?v=15"></script>
   <script>
     /* ==========================================================================
        1. SCRABBLE CONSTANTS & LETTER DISTRIBUTIONS
@@ -738,14 +769,14 @@
        4. THEME PICKER (OMARCHY THEMES + CATPPUCCIN LATTE CAT EDITION)
        ========================================================================== */
     const APP_THEMES = [
-      { id: 'light',            name: 'Classic Felt',      desc: 'Green & gold light',    dark: false, themeColor: '#1e3a2f', swatches: ['#f4f1ea', '#1e3a2f', '#fbbf24'] },
-      { id: 'dark',             name: 'Classic Felt Dark', desc: 'Deep emerald dark',     dark: true,  themeColor: '#0f241c', swatches: ['#14261f', '#065f46', '#fcd34d'] },
-      { id: 'white',            name: 'White',             desc: 'High-contrast mono',    dark: false, themeColor: '#ffffff', swatches: ['#ffffff', '#e8e8e8', '#000000'] },
-      { id: 'vantablack',       name: 'Vanta Black',       desc: 'Pure OLED stealth',     dark: true,  themeColor: '#000000', swatches: ['#000000', '#1a1a1a', '#ffffff'] },
-      { id: 'tokyo-night',      name: 'Tokyo Night',       desc: 'Indigo & neon blue',    dark: true,  themeColor: '#13141c', swatches: ['#1a1b26', '#7aa2f7', '#bb9af7'] },
-      { id: 'ethereal',         name: 'Ethereal',          desc: 'Celestial dusk & peach',dark: true,  themeColor: '#060b1e', swatches: ['#060b1e', '#7d82d9', '#ffcead'] },
-      { id: 'retro-82',         name: 'Retro 82',          desc: '1982 CRT teal & amber', dark: true,  themeColor: '#020c17', swatches: ['#05182e', '#028391', '#faa968'] },
-      { id: 'catppuccin-latte', name: 'Catppuccin Latte 🐱', desc: 'Cozy latte cat theme', dark: false, themeColor: '#6b32c9', swatches: ['#eff1f5', '#8839ef', '#ea76cb'] }
+      { id: 'light',            name: 'Classic Felt',      desc: 'Green & gold light',    dark: false, bg: '#f4f1ea', themeColor: '#1e3a2f', swatches: ['#f4f1ea', '#1e3a2f', '#fbbf24'] },
+      { id: 'dark',             name: 'Classic Felt Dark', desc: 'Deep emerald dark',     dark: true,  bg: '#14261f', themeColor: '#0f241c', swatches: ['#14261f', '#065f46', '#fcd34d'] },
+      { id: 'white',            name: 'White',             desc: 'High-contrast mono',    dark: false, bg: '#ffffff', themeColor: '#ffffff', swatches: ['#ffffff', '#e8e8e8', '#000000'] },
+      { id: 'vantablack',       name: 'Vanta Black',       desc: 'Pure OLED stealth',     dark: true,  bg: '#000000', themeColor: '#000000', swatches: ['#000000', '#1a1a1a', '#ffffff'] },
+      { id: 'tokyo-night',      name: 'Tokyo Night',       desc: 'Indigo & neon blue',    dark: true,  bg: '#1a1b26', themeColor: '#13141c', swatches: ['#1a1b26', '#7aa2f7', '#bb9af7'] },
+      { id: 'ethereal',         name: 'Ethereal',          desc: 'Celestial dusk & peach',dark: true,  bg: '#060b1e', themeColor: '#060b1e', swatches: ['#060b1e', '#7d82d9', '#ffcead'] },
+      { id: 'retro-82',         name: 'Retro 82',          desc: '1982 CRT teal & amber', dark: true,  bg: '#05182e', themeColor: '#020c17', swatches: ['#05182e', '#028391', '#faa968'] },
+      { id: 'catppuccin-latte', name: 'Catppuccin Latte 🐱', desc: 'Cozy latte cat theme', dark: false, bg: '#eff1f5', themeColor: '#6b32c9', swatches: ['#eff1f5', '#8839ef', '#ea76cb'] }
     ];
 
     function getThemeMeta(id) {
@@ -757,6 +788,8 @@
       const html = document.documentElement;
       html.setAttribute('data-theme', meta.id);
       html.classList.toggle('dark', meta.dark);
+      html.style.backgroundColor = meta.bg;
+      html.style.colorScheme = meta.dark ? 'dark' : 'light';
 
       const metaTag = document.querySelector('meta[name="theme-color"]');
       if (metaTag) metaTag.setAttribute('content', meta.themeColor);

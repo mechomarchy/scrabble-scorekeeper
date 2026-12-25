@@ -663,12 +663,25 @@ input[type="checkbox"] {
   gap: 8px 14px;
 }
 
+html {
+  background-color: var(--t-bg) !important;
+  height: 100%;
+  min-height: 100%;
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
 body.app-body {
   font-family: var(--t-font-ui);
   background-color: var(--t-bg) !important;
   background-image: var(--t-bg-image) !important;
   background-size: var(--t-bg-size) !important;
   color: var(--wf-text) !important;
+  height: 100% !important;
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .app-header {
