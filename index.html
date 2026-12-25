@@ -19,14 +19,14 @@
 
   <!-- Local Compiled Stylesheets (100% offline-ready) -->
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./app.css?v=13" />
+  <link rel="stylesheet" href="./app.css?v=14" />
 
-  <!-- Optional Google Fonts: Inter & JetBrains Mono (cached by Service Worker, safe offline fallback) -->
+  <!-- Optional Google Fonts for Omarchy themes (safe offline system-font fallbacks) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Nunito:wght@600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
-<body class="bg-felt-light dark:bg-felt-dark text-stone-900 dark:text-stone-100 linen-bg h-[100dvh] overflow-hidden flex flex-col font-sans antialiased selection:bg-amber-300 selection:text-stone-900">
+<body class="app-body bg-felt-light dark:bg-felt-dark text-stone-900 dark:text-stone-100 linen-bg h-[100dvh] overflow-hidden flex flex-col font-sans antialiased selection:bg-amber-300 selection:text-stone-900">
 
   <canvas id="confetti-canvas"></canvas>
 
@@ -34,11 +34,11 @@
   <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
 
   <!-- Top Navigation Header -->
-  <header class="shrink-0 z-30 bg-[#1e3a2f] text-stone-100 shadow-md border-b border-emerald-900/60">
+  <header class="app-header shrink-0 z-30 bg-[#1e3a2f] text-stone-100 shadow-md border-b border-emerald-900/60">
     <div class="max-w-6xl mx-auto px-2.5 sm:px-5 h-14 flex items-center justify-between gap-2">
       <!-- Brand / Title with Tactile Mini Tile -->
       <div class="flex items-center gap-2 min-w-0 shrink">
-        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg scrabble-tile flex flex-col items-center justify-center relative shrink-0">
+        <div class="brand-tile w-8 h-8 sm:w-9 sm:h-9 rounded-lg scrabble-tile flex flex-col items-center justify-center relative shrink-0">
           <span class="font-extrabold text-base sm:text-lg leading-none tracking-tight">S</span>
           <span class="text-[8px] font-bold leading-none absolute bottom-0.5 right-1">1</span>
         </div>
@@ -63,7 +63,7 @@
         </button>
 
         <!-- End Game / Tally Remaining Tiles Trigger (Host Only) -->
-        <button id="header-end-btn" onclick="openEndGameModal()" title="End Game & Tally Remaining Tiles" class="flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-stone-950 text-xs font-extrabold shadow-sm transition">
+        <button id="header-end-btn" onclick="openEndGameModal()" title="End Game & Tally Remaining Tiles" class="hdr-end-btn flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-stone-950 text-xs font-extrabold shadow-sm transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           <span class="hidden md:inline">End Game / Tally</span>
           <span class="hidden sm:inline md:hidden">End Game</span>
@@ -71,27 +71,41 @@
         </button>
 
         <!-- Tile Bag Drawer Trigger -->
-        <button onclick="openTileBagModal()" title="Remaining Tile Bag" class="flex items-center gap-1 px-2 sm:px-2.5 py-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 text-xs font-semibold border border-emerald-700/70 transition">
-          <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+        <button onclick="openTileBagModal()" title="Remaining Tile Bag" class="hdr-btn flex items-center gap-1 px-2 sm:px-2.5 py-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 text-xs font-semibold border border-emerald-700/70 transition">
+          <svg class="hdr-icon-accent w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
           <span class="hidden sm:inline">Tiles:</span>
           <span id="remaining-tiles-badge" class="font-mono font-bold text-amber-300">100</span>
         </button>
 
         <!-- Undo Last Turn (Host Only) -->
-        <button id="undo-btn" onclick="undoLastTurn()" title="Undo Last Turn" aria-label="Undo Last Turn" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-emerald-50 border border-emerald-700/70 transition">
+        <button id="undo-btn" onclick="undoLastTurn()" title="Undo Last Turn" aria-label="Undo Last Turn" class="hdr-btn p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-emerald-50 border border-emerald-700/70 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l4-4m-4 4l4 4"/></svg>
         </button>
 
         <!-- Players / Game Menu (Host Only) -->
-        <button id="header-menu-btn" onclick="openGameMenuModal()" title="Game Options & History" aria-label="Game Options and History" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 border border-emerald-700/70 transition">
+        <button id="header-menu-btn" onclick="openGameMenuModal()" title="Game Options & History" aria-label="Game Options and History" class="hdr-btn p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 border border-emerald-700/70 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
         </button>
 
-        <!-- Theme Toggle -->
-        <button onclick="toggleTheme()" title="Toggle Light/Dark Theme" aria-label="Toggle Light or Dark Theme" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 border border-emerald-700/70 transition">
-          <svg id="theme-icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-          <svg id="theme-icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-        </button>
+        <!-- Theme Picker Dropdown -->
+        <div id="theme-menu-wrap" class="theme-menu-wrap">
+          <button
+            id="theme-menu-btn"
+            type="button"
+            onclick="toggleThemeMenu(event)"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            title="Choose Theme"
+            aria-label="Choose Theme"
+            class="hdr-btn theme-trigger-btn rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-50 border border-emerald-700/70 transition"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 00-9 9 9 9 0 009 9 2 2 0 002-2c0-.53-.2-1-.54-1.36a1.98 1.98 0 01-.51-1.34 2 2 0 012-2h2.35A4.7 4.7 0 0021 10.6C21 6.4 16.97 3 12 3z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor"/><circle cx="15" cy="8" r="1" fill="currentColor"/></svg>
+            <span id="theme-trigger-indicator" class="theme-trigger-dot"></span>
+          </button>
+          <div id="theme-dropdown-menu" class="theme-dropdown hidden" role="menu" aria-label="App Themes">
+            <!-- Populated dynamically by renderThemeMenu() -->
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -143,7 +157,43 @@
   <!-- Primary Workspace: Integrated Open-Book Word Finder -->
   <section id="view-wordfinder" aria-label="Scrabble Word Finder" class="wf-shell">
     <!-- Pinned Private Rack Card -->
-    <div class="wf-card">
+    <div class="wf-card wf-card-rack">
+      <!-- Interactive Peeking Kitty (Catppuccin Latte theme only — special surprise for Andrea!) -->
+      <button
+        id="cat-peeker-btn"
+        type="button"
+        onclick="triggerCatMeow(event)"
+        class="cat-peeker-btn"
+        aria-label="Pet the peeking cat"
+        title="Tap the kitty!"
+      >
+        <span class="cat-peeker-stage" aria-hidden="true">
+          <svg class="cat-peeker-svg" viewBox="0 0 56 38" xmlns="http://www.w3.org/2000/svg">
+            <g class="cat-peeker-body">
+              <!-- Head + pointed ears -->
+              <path d="M9 36 L11 8 L20.5 15 Q28 12.2 35.5 15 L45 8 L47 36 Z" fill="#6b32c9"/>
+              <!-- Pink inner ears -->
+              <path d="M13 18.5 L14 11.4 L19.2 15.6 Z" fill="#ea76cb"/>
+              <path d="M43 18.5 L42 11.4 L36.8 15.6 Z" fill="#ea76cb"/>
+              <!-- Bright cream eyes -->
+              <circle cx="22" cy="20.2" r="2.1" fill="#fffaf2"/>
+              <circle cx="34" cy="20.2" r="2.1" fill="#fffaf2"/>
+              <!-- Cute pink nose -->
+              <polygon points="28,23.2 26.1,21.1 29.9,21.1" fill="#ea76cb"/>
+              <!-- Whiskers -->
+              <path d="M3 20.5 L13 21.4 M2 23.4 L12.5 23.2 M53 20.5 L43 21.4 M54 23.4 L43.5 23.2" stroke="#8839ef" stroke-width="1.35" stroke-linecap="round"/>
+              <!-- Open meowing mouth (revealed & animated when popped up) -->
+              <ellipse class="cat-mouth-open" cx="28" cy="26.8" rx="3.2" ry="2.8" fill="#ea76cb"/>
+              <path class="cat-mouth-smile" d="M24.6 25.4 Q26.3 27 28 25.2 Q29.7 27 31.4 25.4" fill="none" stroke="#fffaf2" stroke-width="1.2" stroke-linecap="round"/>
+              <!-- Little paws gripping the card rim when popped up -->
+              <ellipse cx="15" cy="34.5" rx="4.4" ry="2.8" fill="#8839ef"/>
+              <ellipse cx="41" cy="34.5" rx="4.4" ry="2.8" fill="#8839ef"/>
+              <circle cx="15" cy="34.8" r="1.2" fill="#f5c2e7"/>
+              <circle cx="41" cy="34.8" r="1.2" fill="#f5c2e7"/>
+            </g>
+          </svg>
+        </span>
+      </button>
       <div class="wf-rack-top">
         <div class="wf-rack-label">
           <span>My Rack</span>
@@ -258,7 +308,7 @@
 
   <!-- 1. Edit Turn Entry Modal -->
   <div id="edit-entry-modal" onclick="if (event.target === this) closeModal('edit-entry-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 dark:border-emerald-800">
+    <div class="app-modal-card bg-white dark:bg-felt-cardDark rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 dark:border-emerald-800">
       <div class="flex items-center justify-between mb-3">
         <h2 class="font-bold text-lg">Edit Turn Entry</h2>
         <button type="button" onclick="closeModal('edit-entry-modal')" aria-label="Close" class="p-1.5 rounded-lg text-stone-400 hover:text-stone-600">✕</button>
@@ -283,7 +333,7 @@
         </button>
         <div class="flex items-center gap-2">
           <button type="button" onclick="closeModal('edit-entry-modal')" class="px-3.5 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Cancel</button>
-          <button type="button" onclick="saveEditedEntry()" class="px-4 py-2 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Save Changes</button>
+          <button type="button" onclick="saveEditedEntry()" class="app-modal-primary-btn px-4 py-2 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Save Changes</button>
         </div>
       </div>
     </div>
@@ -291,7 +341,7 @@
 
   <!-- 1b. Rename Player Modal -->
   <div id="rename-player-modal" onclick="if (event.target === this) closeModal('rename-player-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-stone-200 dark:border-emerald-800">
+    <div class="app-modal-card bg-white dark:bg-felt-cardDark rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-stone-200 dark:border-emerald-800">
       <div class="flex items-center justify-between mb-3">
         <h2 class="font-bold text-base">Rename Player</h2>
         <button type="button" onclick="closeModal('rename-player-modal')" aria-label="Close" class="p-1.5 rounded-lg text-stone-400 hover:text-stone-600">✕</button>
@@ -299,27 +349,27 @@
       <input id="rename-player-input" type="text" maxlength="18" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 font-bold text-base focus:outline-none focus:ring-2 focus:ring-emerald-600" />
       <div class="mt-4 flex items-center justify-end gap-2">
         <button type="button" onclick="closeModal('rename-player-modal')" class="px-3.5 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Cancel</button>
-        <button type="button" onclick="saveRenamedPlayer()" class="px-4 py-2 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Save</button>
+        <button type="button" onclick="saveRenamedPlayer()" class="app-modal-primary-btn px-4 py-2 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Save</button>
       </div>
     </div>
   </div>
 
   <!-- 2. Remaining Tile Bag Modal -->
   <div id="tile-bag-modal" onclick="if (event.target === this) closeModal('tile-bag-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-lg w-full max-h-[88dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
+    <div class="app-modal-card bg-white dark:bg-felt-cardDark rounded-2xl max-w-lg w-full max-h-[88dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
       <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2">
         <div>
           <h2 class="font-bold text-lg flex items-center gap-2">
             <span>Remaining Tile Bag</span>
             <span id="modal-tiles-count" class="text-xs font-mono px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200">100 left</span>
           </h2>
-          <p class="text-xs text-stone-500 dark:text-stone-400">Counts letters in logged words — tap + to restore shared board tiles</p>
+          <p id="tile-bag-subtitle" class="text-xs text-stone-500 dark:text-stone-400">~86 in bag · 14 on racks</p>
         </div>
         <button type="button" onclick="closeModal('tile-bag-modal')" aria-label="Close" class="p-2 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-500 shrink-0">✕</button>
       </div>
 
       <!-- Vowel / Consonant / High-Value Summary -->
-      <div class="px-4 py-2.5 bg-stone-50 dark:bg-stone-900/50 border-b border-stone-200 dark:border-emerald-800 grid grid-cols-3 gap-2 text-center text-xs">
+      <div class="tile-bag-summary px-4 py-2.5 bg-stone-50 dark:bg-stone-900/50 border-b border-stone-200 dark:border-emerald-800 grid grid-cols-3 gap-2 text-center text-xs">
         <div class="p-1.5 rounded-xl bg-white dark:bg-felt-cardDark border border-stone-200 dark:border-emerald-800/60">
           <div class="text-stone-400 text-[10px] uppercase font-bold">Vowels</div>
           <div id="bag-vowels-count" class="font-mono font-bold text-sm text-emerald-700 dark:text-emerald-300">42</div>
@@ -338,27 +388,33 @@
         <!-- Populated by JS -->
       </div>
 
-      <div class="p-3 border-t border-stone-200 dark:border-emerald-800 flex items-center justify-between text-xs">
-        <label class="flex items-center gap-2 cursor-pointer font-medium">
-          <input id="auto-deduct-toggle" type="checkbox" checked onchange="toggleAutoDeduct(this.checked)" class="rounded text-emerald-700 focus:ring-emerald-600" />
-          <span>Auto-deduct played words</span>
-        </label>
-        <button type="button" onclick="resetManualTileOverrides()" class="text-emerald-700 dark:text-emerald-300 font-semibold hover:underline">Reset Overrides</button>
+      <div class="p-3 border-t border-stone-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="tile-bag-toggles flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <label class="flex items-center gap-1.5 cursor-pointer font-medium">
+            <input id="auto-deduct-toggle" type="checkbox" checked onchange="toggleAutoDeduct(this.checked)" class="rounded text-emerald-700 focus:ring-emerald-600" />
+            <span>Auto-deduct plays</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer font-medium" title="Locally subtract your private rack tiles from this view (never shared with other phones)">
+            <input id="exclude-my-rack-toggle" type="checkbox" onchange="toggleExcludeMyRack(this.checked)" class="rounded text-emerald-700 focus:ring-emerald-600" />
+            <span>Exclude my rack</span>
+          </label>
+        </div>
+        <button type="button" onclick="resetManualTileOverrides()" class="tile-bag-reset-btn text-emerald-700 dark:text-emerald-300 font-semibold hover:underline">Reset Overrides</button>
       </div>
     </div>
   </div>
 
   <!-- 3. End-Game Rack Deduction & Winner Modal -->
   <div id="end-game-modal" onclick="if (event.target === this) closeModal('end-game-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-lg w-full max-h-[92dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
-      <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-[#1e3a2f] text-white rounded-t-2xl">
+    <div class="app-modal-card bg-white dark:bg-felt-cardDark rounded-2xl max-w-lg w-full max-h-[92dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
+      <div class="app-modal-hdr p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-[#1e3a2f] text-white rounded-t-2xl">
         <div>
           <h2 class="font-extrabold text-base sm:text-lg flex items-center gap-2">
             <span>🏁 End Game & Tally Tiles</span>
           </h2>
           <p class="text-xs text-emerald-200/85">Unplayed tiles subtract from stuck players & add to whoever went out</p>
         </div>
-        <button type="button" onclick="closeModal('end-game-modal')" aria-label="Close" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 shrink-0">✕</button>
+        <button type="button" onclick="closeModal('end-game-modal')" aria-label="Close" class="app-modal-hdr-close p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 shrink-0">✕</button>
       </div>
 
       <div id="end-game-body" class="p-4 overflow-y-auto space-y-4">
@@ -381,7 +437,7 @@
           <button type="button" id="post-endgame-new-btn" onclick="startNewGameFromEndModal()" class="hidden px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs sm:text-sm font-extrabold shadow-md transition">
             Start New Game
           </button>
-          <button type="button" id="apply-endgame-btn" onclick="calculateAndApplyEndGame()" class="px-4 py-2.5 rounded-xl bg-[#1e3a2f] hover:bg-emerald-800 text-amber-300 text-xs sm:text-sm font-extrabold shadow-md transition">
+          <button type="button" id="apply-endgame-btn" onclick="calculateAndApplyEndGame()" class="app-modal-primary-btn px-4 py-2.5 rounded-xl bg-[#1e3a2f] hover:bg-emerald-800 text-amber-300 text-xs sm:text-sm font-extrabold shadow-md transition">
             Apply & Finish Game
           </button>
         </div>
@@ -391,7 +447,7 @@
 
   <!-- 4. Game Options, Players & History Modal -->
   <div id="game-menu-modal" onclick="if (event.target === this) closeModal('game-menu-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-md w-full max-h-[88dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
+    <div class="app-modal-card bg-white dark:bg-felt-cardDark rounded-2xl max-w-md w-full max-h-[88dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
       <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between">
         <h2 class="font-bold text-lg">Game & Players</h2>
         <button type="button" onclick="closeModal('game-menu-modal')" aria-label="Close" class="p-2 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-500">✕</button>
@@ -414,7 +470,7 @@
           <button type="button" onclick="startNewGameConfirm()" class="p-3 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 dark:hover:bg-amber-900/60 text-amber-950 dark:text-amber-200 font-bold text-xs text-center border border-amber-300/70 dark:border-amber-700/60 transition">
             New Game (Same Players)
           </button>
-          <button type="button" onclick="exportScoreSheet()" class="p-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:hover:bg-emerald-900/60 text-emerald-950 dark:text-emerald-200 font-bold text-xs text-center border border-emerald-300/70 dark:border-emerald-700/60 transition">
+          <button type="button" onclick="exportScoreSheet()" class="app-modal-soft-btn p-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:hover:bg-emerald-900/60 text-emerald-950 dark:text-emerald-200 font-bold text-xs text-center border border-emerald-300/70 dark:border-emerald-700/60 transition">
             Copy / Export Summary
           </button>
         </div>
@@ -422,7 +478,7 @@
         <!-- Refresh / Check for App Update (for Installed Phone/Tablet PWAs) -->
         <button type="button" onclick="forceRefreshAppUpdate()" class="w-full p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-900 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 font-bold text-xs flex items-center justify-between border border-stone-200 dark:border-emerald-800/70 transition">
           <span>↻ Refresh &amp; Check for App Update</span>
-          <span class="font-mono text-[10px] text-stone-400">v13</span>
+          <span class="font-mono text-[10px] text-stone-400">v14</span>
         </button>
 
         <!-- Completed Games History -->
@@ -441,16 +497,16 @@
 
   <!-- 5. Live Multi-Phone Sync Modal (Unified — Same UI for All Players) -->
   <div id="sync-modal" onclick="if (event.target === this) closeModal('sync-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-md w-full max-h-[90dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
-      <div class="p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-[#1e3a2f] text-white rounded-t-2xl">
+    <div class="app-modal-card bg-white dark:bg-felt-cardDark rounded-2xl max-w-md w-full max-h-[90dvh] flex flex-col shadow-2xl border border-stone-200 dark:border-emerald-800">
+      <div class="app-modal-hdr p-4 border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-[#1e3a2f] text-white rounded-t-2xl">
         <div>
           <h2 class="font-extrabold text-base sm:text-lg flex items-center gap-2">
             <span>Live Room Sync</span>
-            <span id="sync-modal-status-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-800 text-amber-300">Local</span>
+            <span id="sync-modal-status-pill" class="app-modal-hdr-pill text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-800 text-amber-300">Local</span>
           </h2>
           <p class="text-xs text-emerald-200/85">Everyone joins the same room — all 2–4 phones stay synced live</p>
         </div>
-        <button type="button" onclick="closeModal('sync-modal')" aria-label="Close" class="p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 shrink-0">✕</button>
+        <button type="button" onclick="closeModal('sync-modal')" aria-label="Close" class="app-modal-hdr-close p-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 shrink-0">✕</button>
       </div>
 
       <div class="p-4 overflow-y-auto space-y-4 text-xs">
@@ -459,7 +515,7 @@
           <div class="font-extrabold text-amber-900 dark:text-amber-200">Got a Room Link?</div>
           <div class="flex items-center gap-1.5">
             <input id="sync-invite-paste" type="text" placeholder="Paste room link or room code…" class="flex-1 px-2.5 py-2 rounded-lg bg-white dark:bg-stone-900 border border-stone-300 dark:border-emerald-800 text-xs" />
-            <button type="button" onclick="joinFromPastedInvite()" class="px-3 py-2 rounded-lg bg-[#1e3a2f] text-amber-300 font-extrabold shrink-0">Join</button>
+            <button type="button" onclick="joinFromPastedInvite()" class="app-modal-primary-btn px-3 py-2 rounded-lg bg-[#1e3a2f] text-amber-300 font-extrabold shrink-0">Join</button>
           </div>
         </div>
 
@@ -499,20 +555,20 @@
           <div class="font-extrabold text-emerald-900 dark:text-emerald-200">Invite Mom or Sister</div>
           <p class="text-[11px] text-emerald-800 dark:text-emerald-300">Send this link once—their phone connects right into this live game.</p>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="shareRoomInviteLink()" class="flex-1 py-2 px-3 rounded-xl bg-[#1e3a2f] text-amber-300 font-extrabold text-xs">
+            <button type="button" onclick="shareRoomInviteLink()" class="app-modal-primary-btn flex-1 py-2 px-3 rounded-xl bg-[#1e3a2f] text-amber-300 font-extrabold text-xs">
               Share / Copy Room Link
             </button>
           </div>
         </div>
       </div>
 
-      <div class="p-3.5 border-t border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-stone-50 dark:bg-felt-cardDark rounded-b-2xl">
+      <div class="app-modal-footer p-3.5 border-t border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-2 bg-stone-50 dark:bg-felt-cardDark rounded-b-2xl">
         <button id="sync-disconnect-btn" type="button" onclick="disconnectSyncFromModal()" class="hidden px-3 py-2 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-bold">
           Local Only
         </button>
         <div class="flex items-center gap-2 ml-auto">
           <button type="button" onclick="closeModal('sync-modal')" class="px-3.5 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Close</button>
-          <button id="sync-save-btn" type="button" onclick="saveSyncFromModal()" class="px-4 py-2 rounded-xl bg-[#1e3a2f] text-amber-300 text-xs font-extrabold">Save &amp; Connect</button>
+          <button id="sync-save-btn" type="button" onclick="saveSyncFromModal()" class="app-modal-primary-btn px-4 py-2 rounded-xl bg-[#1e3a2f] text-amber-300 text-xs font-extrabold">Save &amp; Connect</button>
         </div>
       </div>
     </div>
@@ -520,19 +576,19 @@
 
   <!-- Confirmation Modal (Replaces native confirm()) -->
   <div id="confirm-modal" onclick="if (event.target === this) closeModal('confirm-modal')" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-felt-cardDark rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-stone-200 dark:border-emerald-800 text-center">
+    <div class="app-modal-card bg-white dark:bg-felt-cardDark rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-stone-200 dark:border-emerald-800 text-center">
       <h3 id="confirm-title" class="font-bold text-base mb-1">Start New Game?</h3>
       <p id="confirm-desc" class="text-xs text-stone-500 dark:text-stone-400 mb-4">Current scores will be cleared while keeping your player names.</p>
       <div class="flex items-center justify-center gap-2">
         <button type="button" onclick="closeModal('confirm-modal')" class="flex-1 py-2.5 rounded-xl bg-stone-200 dark:bg-stone-800 text-xs font-semibold">Cancel</button>
-        <button type="button" id="confirm-action-btn" class="flex-1 py-2.5 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Confirm</button>
+        <button type="button" id="confirm-action-btn" class="app-modal-primary-btn flex-1 py-2.5 rounded-xl bg-[#1e3a2f] text-white text-xs font-bold">Confirm</button>
       </div>
     </div>
   </div>
 
-  <script src="./js/dictionary.js?v=13"></script>
-  <script src="./js/wordfinder.js?v=13"></script>
-  <script src="./js/sync.js?v=13"></script>
+  <script src="./js/dictionary.js?v=14"></script>
+  <script src="./js/wordfinder.js?v=14"></script>
+  <script src="./js/sync.js?v=14"></script>
   <script>
     /* ==========================================================================
        1. SCRABBLE CONSTANTS & LETTER DISTRIBUTIONS
@@ -679,27 +735,293 @@
     }
 
     /* ==========================================================================
-       4. THEME & UI HELPERS
+       4. THEME PICKER (OMARCHY THEMES + CATPPUCCIN LATTE CAT EDITION)
        ========================================================================== */
-    function applyTheme(theme) {
+    const APP_THEMES = [
+      { id: 'light',            name: 'Classic Felt',      desc: 'Green & gold light',    dark: false, themeColor: '#1e3a2f', swatches: ['#f4f1ea', '#1e3a2f', '#fbbf24'] },
+      { id: 'dark',             name: 'Classic Felt Dark', desc: 'Deep emerald dark',     dark: true,  themeColor: '#0f241c', swatches: ['#14261f', '#065f46', '#fcd34d'] },
+      { id: 'white',            name: 'White',             desc: 'High-contrast mono',    dark: false, themeColor: '#ffffff', swatches: ['#ffffff', '#e8e8e8', '#000000'] },
+      { id: 'vantablack',       name: 'Vanta Black',       desc: 'Pure OLED stealth',     dark: true,  themeColor: '#000000', swatches: ['#000000', '#1a1a1a', '#ffffff'] },
+      { id: 'tokyo-night',      name: 'Tokyo Night',       desc: 'Indigo & neon blue',    dark: true,  themeColor: '#13141c', swatches: ['#1a1b26', '#7aa2f7', '#bb9af7'] },
+      { id: 'ethereal',         name: 'Ethereal',          desc: 'Celestial dusk & peach',dark: true,  themeColor: '#060b1e', swatches: ['#060b1e', '#7d82d9', '#ffcead'] },
+      { id: 'retro-82',         name: 'Retro 82',          desc: '1982 CRT teal & amber', dark: true,  themeColor: '#020c17', swatches: ['#05182e', '#028391', '#faa968'] },
+      { id: 'catppuccin-latte', name: 'Catppuccin Latte 🐱', desc: 'Cozy latte cat theme', dark: false, themeColor: '#6b32c9', swatches: ['#eff1f5', '#8839ef', '#ea76cb'] }
+    ];
+
+    function getThemeMeta(id) {
+      return APP_THEMES.find(t => t.id === id) || APP_THEMES[0];
+    }
+
+    function applyTheme(themeId) {
+      const meta = getThemeMeta(themeId);
       const html = document.documentElement;
-      const sun = document.getElementById('theme-icon-sun');
-      const moon = document.getElementById('theme-icon-moon');
-      if (theme === 'dark') {
-        html.classList.add('dark');
-        sun.classList.remove('hidden');
-        moon.classList.add('hidden');
+      html.setAttribute('data-theme', meta.id);
+      html.classList.toggle('dark', meta.dark);
+
+      const metaTag = document.querySelector('meta[name="theme-color"]');
+      if (metaTag) metaTag.setAttribute('content', meta.themeColor);
+
+      const triggerBtn = document.getElementById('theme-menu-btn');
+      if (triggerBtn) triggerBtn.setAttribute('title', `Theme: ${meta.name}`);
+
+      if (meta.id !== 'catppuccin-latte' && typeof clearCatMeowStream === 'function') {
+        clearCatMeowStream();
+      }
+
+      renderThemeMenu(meta.id);
+    }
+
+    function renderThemeMenu(activeId = state.theme) {
+      const menu = document.getElementById('theme-dropdown-menu');
+      if (!menu) return;
+      const current = getThemeMeta(activeId).id;
+      menu.innerHTML = `
+        <div class="theme-dropdown-hdr">
+          <span>Theme</span>
+          <span>Omarchy</span>
+        </div>
+        ${APP_THEMES.map(t => {
+          const active = t.id === current;
+          return `
+            <button
+              type="button"
+              role="menuitemradio"
+              aria-checked="${active ? 'true' : 'false'}"
+              onclick="selectTheme('${t.id}')"
+              class="theme-option ${active ? 'is-active' : ''}"
+            >
+              <span class="theme-swatch" aria-hidden="true">
+                <span style="background:${t.swatches[0]}"></span>
+                <span style="background:${t.swatches[1]}"></span>
+                <span style="background:${t.swatches[2]}"></span>
+              </span>
+              <span class="theme-opt-meta">
+                <span class="theme-opt-name">${escapeHtml(t.name)}</span>
+                <span class="theme-opt-desc">${escapeHtml(t.desc)}</span>
+              </span>
+              <span class="theme-opt-check" aria-hidden="true">${active ? '✓' : ''}</span>
+            </button>
+          `;
+        }).join('')}
+      `;
+    }
+
+    function toggleThemeMenu(event) {
+      if (event) event.stopPropagation();
+      const menu = document.getElementById('theme-dropdown-menu');
+      const btn = document.getElementById('theme-menu-btn');
+      if (!menu || !btn) return;
+      const willOpen = menu.classList.contains('hidden');
+      if (willOpen) {
+        renderThemeMenu(state.theme);
+        menu.classList.remove('hidden');
+        btn.setAttribute('aria-expanded', 'true');
       } else {
-        html.classList.remove('dark');
-        sun.classList.add('hidden');
-        moon.classList.remove('hidden');
+        closeThemeMenu();
       }
     }
 
-    function toggleTheme() {
-      state.theme = state.theme === 'dark' ? 'light' : 'dark';
-      applyTheme(state.theme);
+    function closeThemeMenu() {
+      const menu = document.getElementById('theme-dropdown-menu');
+      const btn = document.getElementById('theme-menu-btn');
+      if (menu) menu.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function selectTheme(themeId) {
+      const meta = getThemeMeta(themeId);
+      state.theme = meta.id;
+      applyTheme(meta.id);
       saveState();
+      closeThemeMenu();
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('theme-menu-wrap');
+      if (wrap && !wrap.contains(e.target)) closeThemeMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeThemeMenu();
+    });
+
+    /* Special Catppuccin Latte Christmas Surprise for Andrea */
+    let catMeowRaf = null;
+    let catMeowTimeout = null;
+
+    function clearCatMeowStream() {
+      if (catMeowRaf) {
+        cancelAnimationFrame(catMeowRaf);
+        catMeowRaf = null;
+      }
+      if (catMeowTimeout) {
+        clearTimeout(catMeowTimeout);
+        catMeowTimeout = null;
+      }
+      const existing = document.getElementById('cat-meow-stream-layer');
+      if (existing) existing.remove();
+      const catBtn = document.getElementById('cat-peeker-btn');
+      if (catBtn) catBtn.classList.remove('is-meowing');
+    }
+
+    function triggerCatMeow(event) {
+      if (event) event.stopPropagation();
+      if (document.documentElement.getAttribute('data-theme') !== 'catppuccin-latte') return;
+
+      const catBtn = document.getElementById('cat-peeker-btn');
+      if (!catBtn) return;
+
+      clearCatMeowStream();
+      // Force reflow so re-tapping replays the pop-up bounce cleanly
+      void catBtn.offsetWidth;
+      catBtn.classList.add('is-meowing');
+
+      // Launch flowing silk-thread word stream right as the kitty pops up and opens its mouth
+      catMeowTimeout = setTimeout(() => {
+        if (document.documentElement.getAttribute('data-theme') !== 'catppuccin-latte') {
+          clearCatMeowStream();
+          return;
+        }
+        const rect = catBtn.getBoundingClientRect();
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const mouthX = Math.max(120, Math.min(vw - 24, rect.left + rect.width * 0.42));
+        const mouthY = Math.max(52, rect.top + 26);
+        const endX = 4;
+        const spanW = Math.max(200, mouthX - endX);
+
+        // Graceful wavy ribbon path from left edge straight to the kitty's open mouth
+        const yMid1 = mouthY + 28;
+        const yMid2 = mouthY - 10;
+        const yEnd = mouthY + 14;
+        const pathD = `M ${endX.toFixed(1)} ${yEnd.toFixed(1)} C ${(endX + spanW * 0.28).toFixed(1)} ${yMid1.toFixed(1)}, ${(endX + spanW * 0.66).toFixed(1)} ${yMid2.toFixed(1)}, ${mouthX.toFixed(1)} ${mouthY.toFixed(1)}`;
+
+        const layer = document.createElement('div');
+        layer.id = 'cat-meow-stream-layer';
+        layer.className = 'cat-meow-stream-layer';
+        layer.setAttribute('aria-live', 'polite');
+
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('width', String(vw));
+        svg.setAttribute('height', String(vh));
+        svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+        svg.classList.add('cat-meow-svg');
+
+        const defs = document.createElementNS(svgNS, 'defs');
+
+        // Mask: soft fade out at left edge, 100% crisp across middle, hard-soft clip right at kitty's mouth
+        const grad = document.createElementNS(svgNS, 'linearGradient');
+        grad.setAttribute('id', 'cat-stream-mask-grad');
+        grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+        grad.setAttribute('x1', String(endX));
+        grad.setAttribute('y1', '0');
+        grad.setAttribute('x2', String(mouthX));
+        grad.setAttribute('y2', '0');
+        [
+          ['0%', 'white', '0'],
+          ['18%', 'white', '1'],
+          ['93%', 'white', '1'],
+          ['100%', 'white', '0']
+        ].forEach(([offset, stopColor, stopOpacity]) => {
+          const stop = document.createElementNS(svgNS, 'stop');
+          stop.setAttribute('offset', offset);
+          stop.setAttribute('stop-color', stopColor);
+          stop.setAttribute('stop-opacity', stopOpacity);
+          grad.appendChild(stop);
+        });
+        defs.appendChild(grad);
+
+        const mask = document.createElementNS(svgNS, 'mask');
+        mask.setAttribute('id', 'cat-stream-fade-mask');
+        const maskRect = document.createElementNS(svgNS, 'rect');
+        maskRect.setAttribute('x', '0');
+        maskRect.setAttribute('y', '0');
+        maskRect.setAttribute('width', String(vw));
+        maskRect.setAttribute('height', String(vh));
+        maskRect.setAttribute('fill', 'url(#cat-stream-mask-grad)');
+        mask.appendChild(maskRect);
+        defs.appendChild(mask);
+
+        const curvePath = document.createElementNS(svgNS, 'path');
+        curvePath.setAttribute('id', 'cat-meow-curve');
+        curvePath.setAttribute('d', pathD);
+        defs.appendChild(curvePath);
+        svg.appendChild(defs);
+
+        const maskedGroup = document.createElementNS(svgNS, 'g');
+        maskedGroup.setAttribute('mask', 'url(#cat-stream-fade-mask)');
+
+        // Delicate silk ribbon thread trailing out of the kitty's mouth
+        const thread = document.createElementNS(svgNS, 'path');
+        thread.setAttribute('d', pathD);
+        thread.setAttribute('fill', 'none');
+        thread.setAttribute('stroke', '#ea76cb');
+        thread.setAttribute('stroke-width', '2');
+        thread.setAttribute('stroke-linecap', 'round');
+        thread.setAttribute('stroke-dasharray', '5 6');
+        thread.setAttribute('opacity', '0');
+        maskedGroup.appendChild(thread);
+
+        // Flowing words along the wavy curve
+        const textEl = document.createElementNS(svgNS, 'text');
+        textEl.classList.add('cat-meow-stream-text');
+        textEl.setAttribute('dy', '-5');
+
+        const textPath = document.createElementNS(svgNS, 'textPath');
+        textPath.setAttribute('href', '#cat-meow-curve');
+        textPath.setAttribute('startOffset', '104%');
+        textPath.textContent = 'Meowy Christmas, Andrea! ✨🐾';
+        textEl.appendChild(textPath);
+        maskedGroup.appendChild(textEl);
+
+        svg.appendChild(maskedGroup);
+        layer.appendChild(svg);
+        document.body.appendChild(layer);
+
+        // Spawn gentle festive sparkles drifting out from the kitty's mouth
+        const sparkles = ['✦', '❄', '♥', '✦', '🐾', '❄'];
+        sparkles.forEach((sym, i) => {
+          const sp = document.createElement('span');
+          sp.className = 'cat-meow-sparkle';
+          sp.textContent = sym;
+          sp.style.left = `${mouthX - 8 - i * Math.min(44, spanW / 7)}px`;
+          sp.style.top = `${mouthY + (i % 2 === 0 ? -4 : 18)}px`;
+          sp.style.animationDelay = `${0.18 + i * 0.32}s`;
+          layer.appendChild(sp);
+        });
+
+        const pathLen = curvePath.getTotalLength();
+        const textLen = Math.max(210, textEl.getComputedTextLength ? textEl.getComputedTextLength() : 250);
+        // Compute exact start/end percentages so "M" emerges at mouth and last sparkle clears left edge
+        const startPct = 102;
+        const endPct = -((textLen / Math.max(1, pathLen)) * 100 + 10);
+        const durationMs = 5400;
+        const tStart = performance.now();
+
+        const step = (now) => {
+          const t = Math.min(1, (now - tStart) / durationMs);
+          // Smooth S-shaped readability curve: steady flow out of mouth, slightly unhurried through middle, graceful exit
+          const eased = t < 0.5
+            ? t * (0.94 + 0.12 * t)
+            : 0.5 + (t - 0.5) * (0.94 + 0.12 * (t - 0.5));
+          const clamped = Math.min(1, Math.max(0, eased));
+          const curPct = startPct + (endPct - startPct) * clamped;
+          textPath.setAttribute('startOffset', `${curPct.toFixed(2)}%`);
+
+          // Gently fade thread in then out
+          const threadAlpha = t < 0.14 ? (t / 0.14) * 0.75 : (t > 0.78 ? ((1 - t) / 0.22) * 0.75 : 0.75);
+          thread.setAttribute('opacity', Math.max(0, threadAlpha).toFixed(3));
+          thread.setAttribute('stroke-dashoffset', String(-(t * 140).toFixed(1)));
+
+          if (t < 1) {
+            catMeowRaf = requestAnimationFrame(step);
+          } else {
+            clearCatMeowStream();
+          }
+        };
+
+        catMeowRaf = requestAnimationFrame(step);
+      }, 150);
     }
 
     function showToast(message, type = 'info') {
@@ -836,11 +1158,11 @@
                 <div
                   onclick="openEditEntryModal('${player.id}', '${entry.id}')"
                   title="Tap to edit or delete"
-                  class="grid grid-cols-[1fr_auto] items-center ${rowPadding} cursor-pointer transition group ${rowBgClass}"
+                  class="sb-row ${isBingo ? 'sb-row-bingo' : ''} grid grid-cols-[1fr_auto] items-center ${rowPadding} cursor-pointer transition group ${rowBgClass}"
                 >
                   <div class="flex items-center gap-1 min-w-0 pr-1.5">
                     <span class="text-[10px] font-mono text-stone-400 dark:text-stone-500 ${isCompactThree ? 'w-3.5' : 'w-4'} shrink-0">${rowIdx + 1}.</span>
-                    <span class="font-bold tracking-wide uppercase ${isCompactThree ? 'text-[11px] sm:text-sm' : 'text-xs sm:text-sm'} truncate ${
+                    <span class="sb-row-word font-bold tracking-wide uppercase ${isCompactThree ? 'text-[11px] sm:text-sm' : 'text-xs sm:text-sm'} truncate ${
                       isBingo
                         ? 'text-amber-950 dark:text-amber-100 font-extrabold'
                         : isPass
@@ -851,7 +1173,7 @@
                     </span>
                     ${isBingo ? bingoBadge : ''}
                   </div>
-                  <div class="font-mono ${isCompactThree ? 'text-xs sm:text-sm' : 'text-xs sm:text-sm'} text-right ${
+                  <div class="sb-row-pts font-mono ${isCompactThree ? 'text-xs sm:text-sm' : 'text-xs sm:text-sm'} text-right ${
                     isBingo
                       ? 'font-extrabold text-amber-800 dark:text-amber-300'
                       : entry.points < 0
@@ -869,16 +1191,16 @@
             }).join('');
 
         return `
-          <div class="flex flex-col min-h-0 h-full rounded-2xl bg-white dark:bg-felt-cardDark shadow-md border-2 transition-all overflow-hidden ${isTurn ? 'border-amber-400 dark:border-amber-400 ring-2 ring-amber-400/25' : 'border-stone-200/90 dark:border-emerald-800/80'}">
+          <div class="flex flex-col min-h-0 h-full rounded-2xl bg-white dark:bg-felt-cardDark shadow-md border-2 transition-all overflow-hidden ${isTurn ? 'is-turn-col border-amber-400 dark:border-amber-400 ring-2 ring-amber-400/25' : 'border-stone-200/90 dark:border-emerald-800/80'}">
             
             <!-- Player Header (Tap anywhere to set active turn; tap pencil to rename) -->
             <div
               onclick="selectActivePlayer(${idx})"
-              class="shrink-0 ${isCompactThree ? 'px-2 py-2' : 'px-3 py-2.5'} cursor-pointer select-none border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-1 ${isTurn ? 'bg-amber-50/90 dark:bg-emerald-900/70' : 'bg-stone-50/80 dark:bg-stone-900/40'}"
+              class="sb-col-hdr shrink-0 ${isCompactThree ? 'px-2 py-2' : 'px-3 py-2.5'} cursor-pointer select-none border-b border-stone-200 dark:border-emerald-800 flex items-center justify-between gap-1 ${isTurn ? 'is-turn-hdr bg-amber-50/90 dark:bg-emerald-900/70' : 'bg-stone-50/80 dark:bg-stone-900/40'}"
             >
               <div class="flex items-center gap-1 min-w-0">
                 ${isLeading ? `<span title="${isSoloLeader ? `Leading by ${leadMargin}` : 'Tied for lead'}" class="text-xs sm:text-sm shrink-0">👑</span>` : ''}
-                <span class="font-extrabold ${isCompactThree ? 'text-xs sm:text-base' : 'text-sm sm:text-base'} text-stone-900 dark:text-stone-100 truncate">
+                <span class="sb-player-name font-extrabold ${isCompactThree ? 'text-xs sm:text-base' : 'text-sm sm:text-base'} text-stone-900 dark:text-stone-100 truncate">
                   ${escapeHtml(player.name)}
                 </span>
                 <button
@@ -891,29 +1213,29 @@
                   <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 13l6.586-6.586a2 2 0 112.828 2.828L11.828 15.828a2 2 0 01-.828.497L7 17l.675-4a2 2 0 01.497-.828z"/></svg>
                 </button>
               </div>
-              <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md shrink-0 ${isTurn ? 'bg-amber-400 text-stone-950' : 'text-stone-400 dark:text-stone-500'}">
+              <span class="${isTurn ? 'sb-turn-badge bg-amber-400 text-stone-950' : 'sb-count-badge text-stone-400 dark:text-stone-500'} text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md shrink-0">
                 ${isTurn ? 'Turn' : `${wordCount}w`}
               </span>
             </div>
 
             <!-- Column Sub-headers: Word | Pts -->
-            <div class="shrink-0 grid grid-cols-[1fr_auto] ${isCompactThree ? 'px-2 sm:px-3' : 'px-2.5 sm:px-3.5'} py-1.5 bg-stone-100/80 dark:bg-stone-900/60 border-b border-stone-200 dark:border-emerald-800/80 text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            <div class="sb-subhdr shrink-0 grid grid-cols-[1fr_auto] ${isCompactThree ? 'px-2 sm:px-3' : 'px-2.5 sm:px-3.5'} py-1.5 bg-stone-100/80 dark:bg-stone-900/60 border-b border-stone-200 dark:border-emerald-800/80 text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
               <span>Word</span>
               <span>Pts</span>
             </div>
 
             <!-- Scrollable Word & Point Value Rows -->
-            <div id="player-scroll-${player.id}" class="flex-1 min-h-0 overflow-y-auto score-scroll divide-y divide-stone-100 dark:divide-emerald-900/30">
+            <div id="player-scroll-${player.id}" class="sb-rows flex-1 min-h-0 overflow-y-auto score-scroll divide-y divide-stone-100 dark:divide-emerald-900/30">
               ${rowsHtml}
             </div>
 
             <!-- Sticky Total Footer -->
-            <div class="shrink-0 ${isCompactThree ? 'px-2 py-2' : 'px-3 py-2.5'} bg-[#1e3a2f] text-white flex items-center justify-between gap-1 border-t border-emerald-900">
+            <div class="sb-total-bar shrink-0 ${isCompactThree ? 'px-2 py-2' : 'px-3 py-2.5'} bg-[#1e3a2f] text-white flex items-center justify-between gap-1 border-t border-emerald-900">
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-200">Total</span>
-                ${isSoloLeader ? `<span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-800/90 text-amber-300 shrink-0">+${leadMargin}</span>` : ''}
+                <span class="sb-total-lbl text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-200">Total</span>
+                ${isSoloLeader ? `<span class="sb-lead-pill text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-800/90 text-amber-300 shrink-0">+${leadMargin}</span>` : ''}
               </div>
-              <span class="font-mono font-extrabold ${isCompactThree ? 'text-base sm:text-xl' : 'text-lg sm:text-xl'} tracking-tight text-amber-300">${total}</span>
+              <span class="sb-total-num font-mono font-extrabold ${isCompactThree ? 'text-base sm:text-xl' : 'text-lg sm:text-xl'} tracking-tight text-amber-300">${total}</span>
             </div>
           </div>
         `;
@@ -1050,14 +1372,17 @@
       const updatedBingo = entry.isEndAdjustment ? false : document.getElementById('edit-bingo-field').checked;
       const isPassRow = !entry.isEndAdjustment && updatedWord === 'PASS' && updatedBasePoints === 0 && !updatedBingo;
 
+      const prevWord = (entry.word || '').trim().toUpperCase();
       entry.word = updatedWord;
       entry.basePoints = updatedBasePoints;
       entry.bingo = updatedBingo;
       entry.isPass = isPassRow;
       entry.points = updatedBasePoints + (updatedBingo ? 50 : 0);
-      entry.usedLetters = (entry.isEndAdjustment || isPassRow)
-        ? []
-        : updatedWord.replace(/[^A-Z?]/g, '').split('');
+      if (entry.isEndAdjustment || isPassRow) {
+        entry.usedLetters = [];
+      } else if (updatedWord !== prevWord || !Array.isArray(entry.usedLetters)) {
+        entry.usedLetters = updatedWord.replace(/[^A-Z?]/g, '').split('');
+      }
 
       closeModal('edit-entry-modal');
       renderAll();
@@ -1149,31 +1474,68 @@
     /* ==========================================================================
        9. REMAINING TILE BAG TRACKER (100 STANDARD TILES)
        ========================================================================== */
-    function computeRemainingTiles() {
-      const remaining = { ...STANDARD_TILE_COUNTS };
+    const BAG_EXCLUDE_RACK_KEY = 'scrabble_bag_exclude_rack_v1';
+    let excludeMyRackInBag = false;
+    try {
+      excludeMyRackInBag = localStorage.getItem(BAG_EXCLUDE_RACK_KEY) === '1';
+    } catch (_) {}
 
+    function computeRawAutoCounts() {
+      const counts = { ...STANDARD_TILE_COUNTS };
       if (state.autoDeductTiles) {
         state.players.forEach(player => {
           player.entries.forEach(entry => {
             if (entry.isEndAdjustment || entry.isPass) return;
             const letters = entry.usedLetters || [];
             letters.forEach(ch => {
-              if (remaining[ch] !== undefined) {
-                remaining[ch] = Math.max(0, remaining[ch] - 1);
+              if (counts[ch] !== undefined) {
+                counts[ch] -= 1;
               }
             });
           });
         });
       }
+      return counts;
+    }
 
-      // Apply manual user adjustments
-      Object.entries(state.manualBagAdjustments || {}).forEach(([ch, delta]) => {
-        if (remaining[ch] !== undefined) {
-          remaining[ch] = Math.max(0, Math.min(STANDARD_TILE_COUNTS[ch], remaining[ch] + delta));
-        }
+    function computeRemainingTiles() {
+      const rawAuto = computeRawAutoCounts();
+      const remaining = {};
+      const adj = state.manualBagAdjustments || {};
+      Object.keys(STANDARD_TILE_COUNTS).forEach(ch => {
+        const delta = Number(adj[ch]) || 0;
+        remaining[ch] = Math.max(0, Math.min(STANDARD_TILE_COUNTS[ch], rawAuto[ch] + delta));
       });
-
       return remaining;
+    }
+
+    function getLocalRackCounts() {
+      const counts = {};
+      let total = 0;
+      const rackStr = (wordFinder && wordFinder.wf && typeof wordFinder.wf.rack === 'string')
+        ? wordFinder.wf.rack.toUpperCase()
+        : '';
+      for (let i = 0; i < rackStr.length; i++) {
+        const ch = rackStr[i] === '*' ? '?' : rackStr[i];
+        if (STANDARD_TILE_COUNTS[ch] !== undefined) {
+          counts[ch] = (counts[ch] || 0) + 1;
+          total++;
+        }
+      }
+      return { counts, total };
+    }
+
+    function computeDisplayedBagTiles(excludeMyRack = excludeMyRackInBag) {
+      const shared = computeRemainingTiles();
+      if (!excludeMyRack) {
+        return { displayed: shared, shared, myRackCounts: {}, myRackTotal: 0 };
+      }
+      const { counts: myRackCounts, total: myRackTotal } = getLocalRackCounts();
+      const displayed = {};
+      Object.keys(STANDARD_TILE_COUNTS).forEach(ch => {
+        displayed[ch] = Math.max(0, shared[ch] - (myRackCounts[ch] || 0));
+      });
+      return { displayed, shared, myRackCounts, myRackTotal };
     }
 
     function updateRemainingTileBadge() {
@@ -1184,35 +1546,41 @@
 
     function openTileBagModal() {
       document.getElementById('auto-deduct-toggle').checked = state.autoDeductTiles;
+      const exclToggle = document.getElementById('exclude-my-rack-toggle');
+      if (exclToggle) exclToggle.checked = excludeMyRackInBag;
       renderTileBagGrid();
       openModal('tile-bag-modal');
     }
 
     function renderTileBagGrid() {
-      const rem = computeRemainingTiles();
-      let totalLeft = 0;
+      const { displayed, shared, myRackTotal } = computeDisplayedBagTiles(excludeMyRackInBag);
+      const totalUnplayed = Object.values(shared).reduce((a, b) => a + b, 0);
+      let totalShown = 0;
       let vowelsLeft = 0;
       let consonantsLeft = 0;
-      const blanksLeft = rem['?'] || 0;
+      const blanksLeft = displayed['?'] || 0;
 
       const keys = Object.keys(STANDARD_TILE_COUNTS);
       const grid = document.getElementById('tile-bag-grid');
 
       grid.innerHTML = keys.map(ch => {
-        const count = rem[ch];
+        const count = displayed[ch];
+        const sharedCount = shared[ch];
         const max = STANDARD_TILE_COUNTS[ch];
-        totalLeft += count;
+        totalShown += count;
         if (VOWELS.has(ch)) vowelsLeft += count;
         else if (ch !== '?') consonantsLeft += count;
 
         const depleted = count === 0;
-        const controlsHtml = `<div class="mt-1.5 flex items-center gap-1">
-              <button type="button" onclick="adjustTileBag('${ch}', -1)" ${count <= 0 ? 'disabled' : ''} aria-label="Decrease ${ch}" class="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 text-sm font-bold hover:bg-stone-300 dark:hover:bg-stone-700 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center">−</button>
-              <span class="font-mono font-bold text-xs w-5 text-center">${count}</span>
-              <button type="button" onclick="adjustTileBag('${ch}', 1)" ${count >= max ? 'disabled' : ''} aria-label="Increase ${ch}" class="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 text-sm font-bold hover:bg-stone-300 dark:hover:bg-stone-700 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center">+</button>
+        const disableMinus = sharedCount <= 0 || count <= 0;
+        const disablePlus = sharedCount >= max;
+        const controlsHtml = `<div class="tile-bag-stepper">
+              <button type="button" onclick="adjustTileBag('${ch}', -1)" ${disableMinus ? 'disabled' : ''} aria-label="Decrease ${ch}" class="tile-bag-step-btn bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 disabled:opacity-35 disabled:pointer-events-none">−</button>
+              <span class="tile-bag-step-val font-mono font-bold text-xs text-center">${count}</span>
+              <button type="button" onclick="adjustTileBag('${ch}', 1)" ${disablePlus ? 'disabled' : ''} aria-label="Increase ${ch}" class="tile-bag-step-btn bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 disabled:opacity-35 disabled:pointer-events-none">+</button>
             </div>`;
         return `
-          <div class="flex flex-col items-center p-2 rounded-xl border ${depleted ? 'opacity-45 border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-900' : 'border-amber-300/70 dark:border-emerald-800 bg-amber-50/50 dark:bg-stone-900/60'}">
+          <div class="tile-bag-card flex flex-col items-center p-1.5 rounded-xl border ${depleted ? 'opacity-45 border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-900' : 'border-amber-300/70 dark:border-emerald-800 bg-amber-50/50 dark:bg-stone-900/60'}">
             <div class="w-9 h-9 rounded-lg scrabble-tile flex items-center justify-center relative font-extrabold text-sm">
               <span>${ch}</span>
               <span class="text-[8px] font-bold absolute bottom-0.5 right-1">${LETTER_POINTS[ch]}</span>
@@ -1226,7 +1594,38 @@
       const autoToggle = document.getElementById('auto-deduct-toggle');
       if (autoToggle) autoToggle.disabled = false;
 
-      document.getElementById('modal-tiles-count').textContent = `${totalLeft} left`;
+      const numPlayers = Math.max(1, state.players.length);
+      const estOnRacks = Math.min(totalUnplayed, numPlayers * 7);
+      const estInBag = Math.max(0, totalUnplayed - estOnRacks);
+
+      const countPill = document.getElementById('modal-tiles-count');
+      const subtitleEl = document.getElementById('tile-bag-subtitle');
+      if (excludeMyRackInBag) {
+        if (countPill) countPill.textContent = `${totalShown} unseen`;
+        if (subtitleEl) {
+          if (myRackTotal > 0) {
+            subtitleEl.textContent = estInBag > 0
+              ? `Excludes your ${myRackTotal} rack tiles · ~${estInBag} in bag`
+              : `Bag empty · ${totalShown} unseen on other racks`;
+          } else {
+            subtitleEl.textContent = estInBag > 0
+              ? `Your rack is empty · ~${estInBag} in bag · ${estOnRacks} on racks`
+              : `Bag empty · ${totalUnplayed} left on racks`;
+          }
+        }
+      } else {
+        if (countPill) countPill.textContent = `${totalUnplayed} left`;
+        if (subtitleEl) {
+          if (estInBag > 0) {
+            subtitleEl.textContent = `~${estInBag} in bag · ${estOnRacks} on racks (${numPlayers} players)`;
+          } else if (totalUnplayed > 0) {
+            subtitleEl.textContent = `Bag empty · ${totalUnplayed} left on racks`;
+          } else {
+            subtitleEl.textContent = 'All 100 tiles played on board';
+          }
+        }
+      }
+
       document.getElementById('bag-vowels-count').textContent = vowelsLeft;
       document.getElementById('bag-consonants-count').textContent = consonantsLeft;
       document.getElementById('bag-blanks-count').textContent = blanksLeft;
@@ -1234,28 +1633,18 @@
     }
 
     function computeAutoDeductedCount(ch) {
-      let count = STANDARD_TILE_COUNTS[ch] ?? 0;
-      if (!state.autoDeductTiles) return count;
-      state.players.forEach(player => {
-        player.entries.forEach(entry => {
-          if (entry.isEndAdjustment || entry.isPass) return;
-          (entry.usedLetters || []).forEach(letter => {
-            if (letter === ch) count = Math.max(0, count - 1);
-          });
-        });
-      });
-      return count;
+      return computeRawAutoCounts()[ch] ?? 0;
     }
 
     function adjustTileBag(ch, delta) {
       const max = STANDARD_TILE_COUNTS[ch];
       if (max === undefined) return;
       const baseCount = computeAutoDeductedCount(ch);
-      const currentDisplayed = computeRemainingTiles()[ch];
-      const nextDisplayed = Math.max(0, Math.min(max, currentDisplayed + delta));
-      if (nextDisplayed === currentDisplayed) return;
+      const currentShared = computeRemainingTiles()[ch];
+      const nextShared = Math.max(0, Math.min(max, currentShared + delta));
+      if (nextShared === currentShared) return;
 
-      const exactAdjustment = nextDisplayed - baseCount;
+      const exactAdjustment = nextShared - baseCount;
       if (exactAdjustment === 0) {
         delete state.manualBagAdjustments[ch];
       } else {
@@ -1271,6 +1660,14 @@
       saveState();
       renderTileBagGrid();
       if (syncManager) syncManager.schedulePush();
+    }
+
+    function toggleExcludeMyRack(enabled) {
+      excludeMyRackInBag = Boolean(enabled);
+      try {
+        localStorage.setItem(BAG_EXCLUDE_RACK_KEY, excludeMyRackInBag ? '1' : '0');
+      } catch (_) {}
+      renderTileBagGrid();
     }
 
     function resetManualTileOverrides() {
@@ -1417,7 +1814,7 @@
               <button type="button" onclick="clearExistingEndGameAdjustments()" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950 dark:hover:bg-rose-900 text-rose-700 dark:text-rose-200 text-xs font-bold transition">
                 Clear & Recalculate
               </button>
-              <button type="button" onclick="startNewGameFromEndModal()" class="px-3.5 py-2 rounded-xl bg-[#1e3a2f] hover:bg-emerald-800 text-amber-300 text-xs font-extrabold transition">
+              <button type="button" onclick="startNewGameFromEndModal()" class="app-modal-primary-btn px-3.5 py-2 rounded-xl bg-[#1e3a2f] hover:bg-emerald-800 text-amber-300 text-xs font-extrabold transition">
                 Start New Game
               </button>
             </div>
@@ -1442,8 +1839,8 @@
                   onclick="setWentOutPlayer('${p.id}')"
                   class="px-3 py-2.5 rounded-xl text-xs font-extrabold border text-left transition flex items-center justify-between ${
                     selected
-                      ? 'bg-[#1e3a2f] text-amber-300 border-emerald-700 ring-2 ring-amber-400/50 shadow-sm'
-                      : 'bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-300 dark:border-emerald-800 hover:bg-stone-200 dark:hover:bg-stone-800'
+                      ? 'endgame-wentout-active bg-[#1e3a2f] text-amber-300 border-emerald-700 ring-2 ring-amber-400/50 shadow-sm'
+                      : 'endgame-wentout-idle bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-300 dark:border-emerald-800 hover:bg-stone-200 dark:hover:bg-stone-800'
                   }"
                 >
                   <span class="truncate">${escapeHtml(p.name)}</span>
@@ -1456,8 +1853,8 @@
               onclick="setWentOutPlayer('NONE')"
               class="px-3 py-2.5 rounded-xl text-xs font-bold border text-left transition flex items-center justify-between ${
                 endGameState.wentOutPlayerId === 'NONE'
-                  ? 'bg-stone-800 text-amber-300 border-stone-600 ring-2 ring-amber-400/40'
-                  : 'bg-stone-100 dark:bg-stone-900 text-stone-500 dark:text-stone-400 border-stone-300 dark:border-emerald-800'
+                  ? 'endgame-wentout-active bg-stone-800 text-amber-300 border-stone-600 ring-2 ring-amber-400/40'
+                  : 'endgame-wentout-idle bg-stone-100 dark:bg-stone-900 text-stone-500 dark:text-stone-400 border-stone-300 dark:border-emerald-800'
               }"
             >
               <span class="truncate">Nobody (Blocked)</span>
@@ -2012,7 +2409,7 @@
       }).join('');
     }
 
-    function logWordFromFinder({ word, basePoints, bingo, playerIndex }) {
+    function logWordFromFinder({ word, basePoints, bingo, playerIndex, usedLetters }) {
       const idx = Math.max(0, Math.min(state.players.length - 1, Number(playerIndex) || 0));
       const player = state.players[idx];
       if (!player) return;
@@ -2022,7 +2419,11 @@
       const bingoBonus = bingo ? 50 : 0;
       const totalPoints = enteredPts + bingoBonus;
       const entryId = 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-      const usedLetters = cleanWord.replace(/[^A-Z?]/g, '').split('');
+      const resolvedUsedLetters = Array.isArray(usedLetters)
+        ? usedLetters
+            .map(ch => (String(ch || '').toUpperCase() === '*' ? '?' : String(ch || '').toUpperCase()))
+            .filter(ch => ch.length === 1 && STANDARD_TILE_COUNTS[ch] !== undefined)
+        : cleanWord.replace(/[^A-Z?]/g, '').split('');
 
       player.entries.push({
         id: entryId,
@@ -2030,7 +2431,7 @@
         basePoints: enteredPts,
         points: totalPoints,
         bingo: Boolean(bingo),
-        usedLetters
+        usedLetters: resolvedUsedLetters
       });
       state.turnHistory.push({ playerId: player.id, entryId });
       state.activePlayerIndex = (idx + 1) % state.players.length;

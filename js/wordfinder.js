@@ -33,8 +33,10 @@
 
       this.wf = this._loadPrivateState();
       this.expandedWord = null;
-      this.playDraft = { points: '', bingo: false, playerIndex: 0 };
+      this.expandedSource = null; // 'main' | 'parallel'
+      this.playDraft = { points: '', bingo: false, playerIndex: 0, tileSources: [], placementIdx: 0 };
       this.expandedLengths = new Set();
+      this.parallelExpanded = false;
       this.lastResults = [];
       this.lastTotalMatches = 0;
       this.lastHookData = null;
@@ -231,7 +233,9 @@
       if (!['find', 'slots', 'hooks'].includes(tab)) return;
       this.wf.subTab = tab;
       this.expandedWord = null;
+      this.expandedSource = null;
       this.expandedLengths.clear();
+      this.parallelExpanded = false;
       this._savePrivateState();
       this.renderSubTabVisibility();
       this.renderBoardWordChips();
@@ -509,14 +513,14 @@
       return jumpBar + sectionsHtml;
     }
 
-    _renderWordCell(item) {
-      const isExpanded = this.expandedWord === item.word;
+    _renderWordCell(item, source = 'main') {
+      const isExpanded = this.expandedWord === item.word && (this.expandedSource || 'main') === source;
       const bingoStar = item.isBingo ? `<span class="wf-cell-star" title="Uses all 7 rack tiles">★</span>` : '';
 
       const cellBtn = `
         <button
           type="button"
-          onclick="wordFinder.toggleExpandWord('${esc(item.word)}')"
+          onclick="wordFinder.toggleExpandWord('${esc(item.word)}', '${source}')"
           class="wf-word-cell ${item.isBingo ? 'wf-cell-bingo' : ''} ${isExpanded ? 'wf-cell-open' : ''}"
         >
           <span class="wf-cell-word">${this._formatWordText(item)}</span>
@@ -525,16 +529,205 @@
       `;
 
       if (!isExpanded) return cellBtn;
-      return cellBtn + this._renderExpandedDetails(item);
+      return cellBtn + this._renderExpandedDetails(item, source);
     }
 
-    _initPlayDraft() {
+    _renderParallelPlayCell(item) {
+      const isExpanded = this.expandedWord === item.word && this.expandedSource === 'parallel';
+      const dirArrow = item.side === 'before' ? '↑' : '↓';
+      const bingoStar = item.isBingo ? `<span class="wf-cell-star" title="Uses all 7 rack tiles">★</span>` : '';
+
+      const cellBtn = `
+        <button
+          type="button"
+          onclick="wordFinder.toggleExpandWord('${esc(item.word)}', 'parallel')"
+          class="wf-word-cell wf-parallel-play-cell ${item.isBingo ? 'wf-cell-bingo' : ''} ${isExpanded ? 'wf-cell-open' : ''}"
+          title="${item.side === 'before' ? 'Above/left of' : 'Below/right of'} ${esc(item.boardWord)} — crosses: ${esc(item.crossWords.join(', '))}"
+        >
+          <span class="wf-cell-word">
+            <span class="wf-pplay-dir">${dirArrow}</span>${this._formatWordText(item)}
+          </span>
+          <span class="wf-pplay-meta">
+            ${bingoStar}
+            <span class="wf-pplay-ov">${item.overlapCount}×</span>
+          </span>
+        </button>
+      `;
+
+      if (!isExpanded) return cellBtn;
+      return cellBtn + this._renderExpandedDetails(item, 'parallel');
+    }
+
+    expandParallelPlays() {
+      this.parallelExpanded = true;
+      this.runSearchNow();
+    }
+
+    _initPlayDraft(item) {
       const ctx = this.getPlayersContext();
+      const tileSources = item && Array.isArray(item.tiles)
+        ? item.tiles.map(t => t.src || 'rack')
+        : [];
       this.playDraft = {
         points: '',
         bingo: false,
-        playerIndex: Math.max(0, Math.min((ctx.players.length || 1) - 1, ctx.activePlayerIndex || 0))
+        playerIndex: Math.max(0, Math.min((ctx.players.length || 1) - 1, ctx.activePlayerIndex || 0)),
+        tileSources,
+        placementIdx: 0
       };
+    }
+
+    _findResultItem(word, source = this.expandedSource) {
+      if (source === 'parallel' && this.lastHookData && Array.isArray(this.lastHookData.parallelPlays)) {
+        const p = this.lastHookData.parallelPlays.find(r => r.word === word);
+        if (p) return p;
+      }
+      return this.lastResults.find(r => r.word === word)
+        || (this.lastHookData && this.lastHookData.extensions.find(r => r.word === word))
+        || (this.lastHookData && Array.isArray(this.lastHookData.parallelPlays) && this.lastHookData.parallelPlays.find(r => r.word === word))
+        || null;
+    }
+
+    cycleParallelPlacement() {
+      const item = this._findResultItem(this.expandedWord, 'parallel');
+      if (!item || !Array.isArray(item.placements) || item.placements.length <= 1) return;
+      this.playDraft.placementIdx = (this.playDraft.placementIdx + 1) % item.placements.length;
+      const box = document.getElementById('wf-parallel-align-box');
+      if (box) box.innerHTML = this._renderParallelAlignmentHtml(item);
+    }
+
+    _renderParallelAlignmentHtml(item) {
+      if (!item || !item.isParallelPlay || !item.boardWord) return '';
+      const placements = Array.isArray(item.placements) && item.placements.length > 0
+        ? item.placements
+        : [{ side: item.side, offset: item.offset, overlapCount: item.overlapCount, crossWords: item.crossWords || [] }];
+      const pIdx = Math.max(0, Math.min(placements.length - 1, this.playDraft.placementIdx || 0));
+      const pl = placements[pIdx];
+
+      const bWord = item.boardWord;
+      const wWord = item.word;
+      const minCol = Math.min(0, pl.offset);
+      const maxCol = Math.max(bWord.length - 1, pl.offset + wWord.length - 1);
+
+      const boardCells = [];
+      const playCells = [];
+      for (let col = minCol; col <= maxCol; col++) {
+        const bCh = (col >= 0 && col < bWord.length) ? bWord[col] : '';
+        const wIdx = col - pl.offset;
+        const wCh = (wIdx >= 0 && wIdx < wWord.length) ? wWord[wIdx] : '';
+        const touches = Boolean(bCh && wCh);
+        const isBlank = wCh && item.tiles && item.tiles[wIdx] && item.tiles[wIdx].src === 'blank';
+
+        boardCells.push(
+          bCh
+            ? `<span class="wf-align-cell wf-align-board ${touches ? 'wf-align-touch' : ''}">${esc(bCh)}</span>`
+            : `<span class="wf-align-cell wf-align-empty">·</span>`
+        );
+        playCells.push(
+          wCh
+            ? `<span class="wf-align-cell wf-align-play ${isBlank ? 'wf-align-blank' : ''} ${touches ? 'wf-align-touch' : ''}">${esc(wCh)}</span>`
+            : `<span class="wf-align-cell wf-align-empty">·</span>`
+        );
+      }
+
+      const topRow = pl.side === 'before' ? playCells.join('') : boardCells.join('');
+      const botRow = pl.side === 'before' ? boardCells.join('') : playCells.join('');
+      const sideLabel = pl.side === 'before' ? `↑ Above / left of ${bWord}` : `↓ Below / right of ${bWord}`;
+      const cycleBtn = placements.length > 1
+        ? `<button type="button" onclick="wordFinder.cycleParallelPlacement()" class="wf-align-cycle-btn" title="View other alignment">${pIdx + 1}/${placements.length} ↻</button>`
+        : '';
+
+      return `
+        <div class="wf-align-head">
+          <span>${esc(sideLabel)}</span>
+          ${cycleBtn}
+        </div>
+        <div class="wf-align-grid score-scroll">
+          <div class="wf-align-row">${topRow}</div>
+          <div class="wf-align-row">${botRow}</div>
+        </div>
+        <div class="wf-align-crosses">
+          Crosses: <strong>${pl.crossWords.map(c => esc(c)).join(' · ')}</strong>
+        </div>
+      `;
+    }
+
+    _getDraftTiles(item) {
+      if (!item || !Array.isArray(item.tiles)) return [];
+      const sources = this.playDraft.tileSources;
+      return item.tiles.map((t, idx) => ({
+        ch: t.ch,
+        src: (sources && sources.length === item.tiles.length) ? sources[idx] : (t.src || 'rack')
+      }));
+    }
+
+    _getDraftRackTilesUsed(item) {
+      const tiles = this._getDraftTiles(item);
+      const used = [];
+      for (let i = 0; i < tiles.length; i++) {
+        if (tiles[i].src === 'rack') used.push(tiles[i].ch);
+        else if (tiles[i].src === 'blank') used.push('?');
+      }
+      return used;
+    }
+
+    _buildDraftMetaHtml(item) {
+      const tiles = this._getDraftTiles(item);
+      const rackTilesUsed = this._getDraftRackTilesUsed(item);
+      const blanksUsed = tiles.filter(t => t.src === 'blank').length;
+      const isSevenTile = rackTilesUsed.length >= 7;
+
+      const badges = [];
+      if (isSevenTile) badges.push(`<span class="wf-bingo-pill">★ 7-TILE</span>`);
+      if (blanksUsed > 0) badges.push(`<span class="wf-blank-note">Uses ${blanksUsed} blank</span>`);
+
+      const bagText = rackTilesUsed.length > 0
+        ? `From bag: <strong>${esc(rackTilesUsed.join(' '))}</strong>`
+        : `From bag: <strong>none</strong> (all on board)`;
+
+      let remText = '';
+      if (this.wf.rack.length > 0 && rackTilesUsed.length > 0) {
+        const rem = this._computeRemainingRack(rackTilesUsed);
+        remText = rem.length > 0
+          ? `Leaves in rack: <strong>${esc(rem.split('').join(' '))}</strong>`
+          : `Uses <strong>all</strong> your rack tiles!`;
+      } else if (this.wf.rack.length > 0) {
+        remText = `Leaves in rack: <strong>${esc(this.wf.rack.split('').join(' '))}</strong>`;
+      }
+
+      return { badgesHtml: badges.join(' '), bagText, remText };
+    }
+
+    cyclePlayDraftTile(idx) {
+      const item = this._findResultItem(this.expandedWord);
+      if (!item || !Array.isArray(item.tiles) || idx < 0 || idx >= item.tiles.length) return;
+      if (!this.playDraft.tileSources || this.playDraft.tileSources.length !== item.tiles.length) {
+        this.playDraft.tileSources = item.tiles.map(t => t.src || 'rack');
+      }
+
+      const cur = this.playDraft.tileSources[idx];
+      const next = cur === 'rack' ? 'board' : (cur === 'board' ? 'blank' : 'rack');
+      this.playDraft.tileSources[idx] = next;
+
+      const btn = document.querySelector(`[data-wf-dtile="${idx}"]`);
+      if (btn) {
+        btn.classList.remove('wf-dtile-rack', 'wf-dtile-board', 'wf-dtile-blank');
+        btn.classList.add(`wf-dtile-${next}`);
+        const label = next === 'board' ? 'on board (skip bag)' : (next === 'blank' ? 'blank tile (?)' : 'from your rack');
+        btn.setAttribute('title', `${item.tiles[idx].ch}: ${label} — tap to cycle`);
+        btn.setAttribute('aria-label', `${item.tiles[idx].ch} (${label})`);
+      }
+
+      const meta = this._buildDraftMetaHtml(item);
+      const badgesEl = document.getElementById('wf-detail-badges');
+      const bagEl = document.getElementById('wf-detail-bag');
+      const remEl = document.getElementById('wf-detail-rem');
+      if (badgesEl) badgesEl.innerHTML = meta.badgesHtml;
+      if (bagEl) bagEl.innerHTML = meta.bagText;
+      if (remEl) {
+        remEl.innerHTML = meta.remText;
+        remEl.classList.toggle('hidden', !meta.remText);
+      }
     }
 
     setPlayDraftPlayer(idx) {
@@ -574,19 +767,29 @@
       }
     }
 
-    _renderExpandedDetails(item) {
+    _renderExpandedDetails(item, source = 'main') {
       const cached = this.dict.getOfflineGloss(item.word);
       const defBody = cached
         ? `<span class="wf-def-pos">${esc(cached.partOfSpeech || 'Scrabble')}</span> ${esc(cached.definition)}`
         : `<span class="wf-def-loading">Looking up definition…</span>`;
 
-      let remText = '';
-      if (this.wf.rack.length > 0 && item.rackTilesUsed && item.rackTilesUsed.length > 0) {
-        const rem = this._computeRemainingRack(item.rackTilesUsed);
-        remText = rem.length > 0
-          ? `Leaves in rack: <strong>${esc(rem.split('').join(' '))}</strong>`
-          : `Uses <strong>all</strong> your rack tiles!`;
-      }
+      const draftTiles = this._getDraftTiles(item);
+      const meta = this._buildDraftMetaHtml(item);
+      const parallelBoxHtml = item.isParallelPlay
+        ? `<div id="wf-parallel-align-box" class="wf-align-box">${this._renderParallelAlignmentHtml(item)}</div>`
+        : '';
+
+      const tappableWordHtml = draftTiles.map((t, idx) => {
+        const label = t.src === 'board' ? 'on board (skip bag)' : (t.src === 'blank' ? 'blank tile (?)' : 'from your rack');
+        return `<button
+          type="button"
+          data-wf-dtile="${idx}"
+          onclick="wordFinder.cyclePlayDraftTile(${idx})"
+          class="wf-dtile wf-dtile-${t.src}"
+          title="${esc(t.ch)}: ${label} — tap to cycle"
+          aria-label="${esc(t.ch)} (${label})"
+        >${esc(t.ch)}</button>`;
+      }).join('');
 
       const ctx = this.getPlayersContext();
       const players = ctx.players || [];
@@ -614,22 +817,23 @@
       const totalPreview = (hasPts ? rawPts : 0) + (this.playDraft.bingo ? 50 : 0);
       const submitLabel = (hasPts || this.playDraft.bingo) ? `✓ Play Word (${totalPreview})` : '✓ Play Word';
 
-      const badges = [];
-      if (item.isBingo) badges.push(`<span class="wf-bingo-pill">★ 7-TILE</span>`);
-      if (item.blanksUsed > 0) badges.push(`<span class="wf-blank-note">Uses ${item.blanksUsed} blank</span>`);
-
       return `
         <div class="wf-inline-detail">
           <div class="wf-inline-detail-top">
             <div class="wf-inline-detail-word">
-              <strong>${this._formatWordText(item)}</strong>
-              ${badges.join(' ')}
+              <div class="wf-dtile-row" role="group" aria-label="Tap any letter to cycle rack, board, or blank">${tappableWordHtml}</div>
+              <span id="wf-detail-badges" class="wf-detail-badges">${meta.badgesHtml}</span>
             </div>
-            <button type="button" onclick="wordFinder.toggleExpandWord('${esc(item.word)}')" aria-label="Close details" class="wf-inline-close">✕</button>
+            <button type="button" onclick="wordFinder.toggleExpandWord('${esc(item.word)}', '${source}')" aria-label="Close details" class="wf-inline-close">✕</button>
           </div>
 
+          ${parallelBoxHtml}
           <div id="wf-def-box-${esc(item.word)}" class="wf-def-box">${defBody}</div>
-          ${remText ? `<div class="wf-rem-rack">${remText}</div>` : ''}
+          <div class="wf-tile-meta-row">
+            <span id="wf-detail-bag" class="wf-rem-rack">${meta.bagText}</span>
+            <span class="wf-dtile-hint">Tap letters: rack · <span class="wf-hint-board">board</span> · <span class="wf-hint-blank">blank</span></span>
+          </div>
+          <div id="wf-detail-rem" class="wf-rem-rack ${meta.remText ? '' : 'hidden'}">${meta.remText}</div>
 
           <!-- Tally & Play Word Controls -->
           <div class="wf-play-dock">
@@ -670,16 +874,17 @@
       `;
     }
 
-    async toggleExpandWord(word) {
-      if (this.expandedWord === word) {
+    async toggleExpandWord(word, source = 'main') {
+      if (this.expandedWord === word && (this.expandedSource || 'main') === source) {
         this.expandedWord = null;
+        this.expandedSource = null;
         this.runSearchNow();
         return;
       }
 
       this.expandedWord = word;
-      const item = this.lastResults.find(r => r.word === word)
-        || (this.lastHookData && this.lastHookData.extensions.find(r => r.word === word));
+      this.expandedSource = source;
+      const item = this._findResultItem(word, source);
       this._initPlayDraft(item);
       this.runSearchNow();
 
@@ -706,8 +911,7 @@
     }
 
     playWord(word) {
-      const item = this.lastResults.find(r => r.word === word)
-        || (this.lastHookData && this.lastHookData.extensions.find(r => r.word === word));
+      const item = this._findResultItem(word);
 
       const ptsInput = document.getElementById('wf-play-pts-input');
       const rawStr = ptsInput ? ptsInput.value.trim() : this.playDraft.points.trim();
@@ -722,10 +926,14 @@
         return;
       }
 
+      const usedLetters = item
+        ? this._getDraftRackTilesUsed(item)
+        : (word || '').toUpperCase().replace(/[^A-Z?]/g, '').split('');
+
       let remaining = this.wf.rack;
       // Automatically remove only the rack tiles used by this word
-      if (item && item.rackTilesUsed && item.rackTilesUsed.length > 0 && this.wf.rack.length > 0) {
-        remaining = this._computeRemainingRack(item.rackTilesUsed);
+      if (usedLetters.length > 0 && this.wf.rack.length > 0) {
+        remaining = this._computeRemainingRack(usedLetters);
         this.wf.rack = remaining;
         const input = document.getElementById('wf-rack-input');
         if (input) input.value = remaining;
@@ -741,7 +949,8 @@
         basePoints,
         bingo,
         playerIndex,
-        remainingRack: remaining
+        remainingRack: remaining,
+        usedLetters
       });
     }
 
@@ -795,11 +1004,35 @@
           </div>`
         : '';
 
+      const pPlays = data.parallelPlays || [];
+      let parallelPlaysHtml = '';
+      if (pPlays.length > 0) {
+        const cap = this.parallelExpanded ? pPlays.length : 36;
+        const visible = pPlays.slice(0, cap);
+        const remaining = pPlays.length - visible.length;
+        const moreBtn = remaining > 0
+          ? `<button type="button" onclick="wordFinder.expandParallelPlays()" class="wf-show-more-btn">
+               Show ${remaining} more parallel plays
+             </button>`
+          : '';
+        parallelPlaysHtml = `
+          <div class="wf-len-section">
+            <div class="wf-len-header">
+              <span>Parallel Plays alongside ${esc(boardWord)}</span>
+              <span class="wf-len-count">${pPlays.length}</span>
+            </div>
+            <div class="wf-word-grid wf-cols-2">
+              ${visible.map(item => this._renderParallelPlayCell(item)).join('')}
+            </div>
+            ${moreBtn}
+          </div>`;
+      }
+
       const extHtml = data.extensions.length > 0
         ? `<div class="wf-ext-list">${this._renderGroupedByLength(data.extensions)}</div>`
         : '';
 
-      const allSections = hooksCardHtml + parallelCardHtml + extHtml;
+      const allSections = hooksCardHtml + parallelCardHtml + parallelPlaysHtml + extHtml;
       container.innerHTML = allSections
         ? `<div class="wf-hooks-sections">${allSections}</div>`
         : `<div class="wf-empty-state">No hooks or extensions found for <strong>${esc(boardWord)}</strong>.</div>`;

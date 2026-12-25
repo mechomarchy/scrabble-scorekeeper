@@ -519,15 +519,73 @@
             if (!hasHigh) continue;
           }
 
-          // If browsing cheat-sheet without a rack, accept!
+          // If browsing without a rack (e.g., Hooks & Board or cheat-sheet), still tag board letters!
           if (!hasRack) {
+            if (anchorStr.length > 0) {
+              wordCounts.fill(0);
+              for (let j = 0; j < len; j++) wordCounts[word.charCodeAt(j) - 65]++;
+              let anchorOk = true;
+              for (let j = 0; j < 26; j++) {
+                if (reqAnchorCounts[j] > wordCounts[j]) {
+                  anchorOk = false;
+                  break;
+                }
+              }
+              if (!anchorOk) continue;
+            }
+
+            const posSrc = new Array(len).fill('rack');
+            const usedBoardBudget = new Uint8Array(boardInfo.counts);
+            if (startsWith) {
+              for (let j = 0; j < startsWith.length; j++) {
+                if (posSrc[j] === 'rack') {
+                  posSrc[j] = 'board';
+                  const ci = word.charCodeAt(j) - 65;
+                  if (usedBoardBudget[ci] > 0) usedBoardBudget[ci]--;
+                }
+              }
+            }
+            if (endsWith) {
+              const startPos = len - endsWith.length;
+              for (let j = 0; j < endsWith.length; j++) {
+                const p = startPos + j;
+                if (posSrc[p] === 'rack') {
+                  posSrc[p] = 'board';
+                  const ci = word.charCodeAt(p) - 65;
+                  if (usedBoardBudget[ci] > 0) usedBoardBudget[ci]--;
+                }
+              }
+            }
+            if (contains) {
+              const cPos = word.indexOf(contains);
+              for (let j = 0; j < contains.length; j++) {
+                const p = cPos + j;
+                if (posSrc[p] === 'rack') {
+                  posSrc[p] = 'board';
+                  const ci = word.charCodeAt(p) - 65;
+                  if (usedBoardBudget[ci] > 0) usedBoardBudget[ci]--;
+                }
+              }
+            }
+            for (let j = 0; j < len; j++) {
+              if (posSrc[j] === 'board') continue;
+              const ci = word.charCodeAt(j) - 65;
+              if (usedBoardBudget[ci] > 0) {
+                posSrc[j] = 'board';
+                usedBoardBudget[ci]--;
+              }
+            }
+
             const tiles = [];
+            const rackTilesUsed = [];
             let score = 0;
             for (let j = 0; j < len; j++) {
               const ch = word[j];
+              const src = posSrc[j];
               const pts = POINTS[ch] || 0;
               score += pts;
-              tiles.push({ ch, src: 'rack', pts, mult: '' });
+              tiles.push({ ch, src, pts, mult: '' });
+              if (src === 'rack') rackTilesUsed.push(ch);
             }
             totalMatches++;
             results.push({
@@ -535,7 +593,7 @@
               score,
               baseScore: score,
               isBingo: false,
-              rackTilesUsed: [],
+              rackTilesUsed,
               blanksUsed: 0,
               leaveScore: 0,
               tiles
@@ -959,6 +1017,11 @@
         }
       }
 
+      // Parallel multi-tile plays alongside boardWord (overlapping >= 2 tiles)
+      const parallelPlays = hasRack
+        ? this.findParallelPlays(boardWord, rackStr, { minOverlap: 2, limit })
+        : [];
+
       return {
         boardWord,
         isValidWord: this.wordSet.has(boardWord),
@@ -966,8 +1029,136 @@
         backHooks,
         extensions: extSearch.results,
         totalExtensions: extSearch.totalMatches,
-        parallelPairs
+        parallelPairs,
+        parallelPlays
       };
+    }
+
+    /**
+     * Find words playable from `rackRaw` that can be laid PARALLEL alongside `boardWordRaw`
+     * (either immediately before/above or after/below it), overlapping at least `minOverlap`
+     * tiles where every touching pair forms a valid 2-letter Scrabble word.
+     */
+    findParallelPlays(boardWordRaw, rackRaw = '', opts = {}) {
+      const boardWord = (boardWordRaw || '').toUpperCase().replace(/[^A-Z]/g, '');
+      const rackStr = (rackRaw || '').toUpperCase().replace(/[^A-Z?*]/g, '');
+      const minOverlap = Math.max(2, opts.minOverlap || 2);
+      if (!this.loaded || boardWord.length < minOverlap || rackStr.length < minOverlap) {
+        return [];
+      }
+
+      const B = boardWord.length;
+      const rackInfo = letterCounts(rackStr);
+      const beforeMasks = new Uint32Array(B);
+      const afterMasks = new Uint32Array(B);
+
+      for (let p = 0; p < B; p++) {
+        const bCh = boardWord[p];
+        let bm = 0;
+        let am = 0;
+        for (let c = 0; c < 26; c++) {
+          if (rackInfo.counts[c] === 0 && rackInfo.blanks === 0) continue;
+          const rCh = String.fromCharCode(65 + c);
+          if (this.twoLetterSet.has(rCh + bCh)) bm |= (1 << c);
+          if (this.twoLetterSet.has(bCh + rCh)) am |= (1 << c);
+        }
+        beforeMasks[p] = bm;
+        afterMasks[p] = am;
+      }
+
+      // Quick exit if neither side has at least minOverlap consecutive compatible squares
+      const hasRun = (masks) => {
+        let run = 0;
+        for (let p = 0; p < B; p++) {
+          run = masks[p] ? run + 1 : 0;
+          if (run >= minOverlap) return true;
+        }
+        return false;
+      };
+      const canBefore = hasRun(beforeMasks);
+      const canAfter = hasRun(afterMasks);
+      if (!canBefore && !canAfter) return [];
+
+      // Get all words playable solely from the player's rack
+      const rackWords = this.findWords({
+        rack: rackStr,
+        minLen: minOverlap,
+        maxLen: Math.min(15, rackStr.length),
+        sortBy: 'lenAlpha'
+      }).results;
+
+      const results = [];
+      const sides = [];
+      if (canBefore) sides.push({ side: 'before', masks: beforeMasks });
+      if (canAfter) sides.push({ side: 'after', masks: afterMasks });
+
+      for (let wi = 0; wi < rackWords.length; wi++) {
+        const item = rackWords[wi];
+        const word = item.word;
+        const L = word.length;
+        const placements = [];
+
+        for (let si = 0; si < sides.length; si++) {
+          const { side, masks } = sides[si];
+          const minOff = minOverlap - L;
+          const maxOff = B - minOverlap;
+
+          for (let offset = minOff; offset <= maxOff; offset++) {
+            const ovStart = offset > 0 ? offset : 0;
+            const ovEnd = (offset + L - 1) < (B - 1) ? (offset + L - 1) : (B - 1);
+            const overlapCount = ovEnd - ovStart + 1;
+            if (overlapCount < minOverlap) continue;
+
+            let valid = true;
+            for (let p = ovStart; p <= ovEnd; p++) {
+              const chIdx = word.charCodeAt(p - offset) - 65;
+              if ((masks[p] & (1 << chIdx)) === 0) {
+                valid = false;
+                break;
+              }
+            }
+            if (!valid) continue;
+
+            const crossWords = [];
+            for (let p = ovStart; p <= ovEnd; p++) {
+              const wCh = word[p - offset];
+              const bCh = boardWord[p];
+              crossWords.push(side === 'before' ? (wCh + bCh) : (bCh + wCh));
+            }
+            placements.push({ side, offset, overlapCount, crossWords });
+          }
+        }
+
+        if (placements.length === 0) continue;
+
+        // Sort placements: most overlapping cross-words first, then tightest fit (least overhang), then before before after
+        placements.sort((a, b) =>
+          (b.overlapCount - a.overlapCount) ||
+          ((L - a.overlapCount) - (L - b.overlapCount)) ||
+          (a.side === b.side ? (a.offset - b.offset) : (a.side === 'before' ? -1 : 1))
+        );
+
+        const best = placements[0];
+        results.push({
+          ...item,
+          isParallelPlay: true,
+          boardWord,
+          side: best.side,
+          offset: best.offset,
+          overlapCount: best.overlapCount,
+          crossWords: best.crossWords,
+          placements
+        });
+      }
+
+      // Most cross-words first, then shorter/snappier words counting up, then alphabetical A-Z
+      results.sort((a, b) =>
+        (b.overlapCount - a.overlapCount) ||
+        (a.word.length - b.word.length) ||
+        (a.word < b.word ? -1 : (a.word > b.word ? 1 : 0))
+      );
+
+      return results;
     }
   }
 
